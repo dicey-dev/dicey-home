@@ -138,7 +138,9 @@ function searchEngine(detail) {
   return {engine: parts[0], browser: parts[1], shortBrowser: parts[1].replace(/^(Google|Mozilla|Microsoft|Brave Software)\s+/, "")}
 }
 // Caption under a web-search tile: "Unduck · Chrome", else the status text.
+// Menu rows show their parent path (stock search detail, "Appearance › Branding").
 function tileCaption(row) {
+  if (row && (row.kind === "menu" || row.kind === "action" || row.kind === "link")) return String(row.detail || "")
   if (!row || row.kind !== "web-search") return ""
   var found = searchEngine(row.detail)
   return found ? found.engine + " · " + found.shortBrowser : String(row.detail || "")

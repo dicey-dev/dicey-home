@@ -871,7 +871,9 @@ FocusScope {
                 readonly property string resultId: modelData.itemId || ""
                 readonly property string title: Model.tileTitle(modelData)
                 // Web search: the resolved engine/browser under the title.
+                // Menu matches: their parent path, like the normal card.
                 readonly property string caption: Model.tileCaption(modelData)
+                readonly property bool badge: String(modelData.kind).indexOf("web") === 0
                 readonly property string iconSource: modelData.kind === "app" ? home.resolveIcon(modelData.appIcon) : ""
                 readonly property bool iconReady: appIcon.status === Image.Ready
                 readonly property bool defaultTarget: home.resultsMode && index === 0 && !home.calculator && search.activeFocus
@@ -916,7 +918,7 @@ FocusScope {
                   // A captioned (web-search) tile has no app icon, only the ↗
                   // badge: a smaller badge leaves the fixed cell room for a
                   // two-line title plus the engine caption.
-                  width: app.caption ? Math.round(appGrid.iconSize * 0.62) : appGrid.iconSize; height: width
+                  width: app.badge ? Math.round(appGrid.iconSize * 0.62) : appGrid.iconSize; height: width
                   Behavior on y { NumberAnimation { duration: 120 } }
                   Image {
                     id: appIcon
@@ -930,8 +932,11 @@ FocusScope {
                     mipmap: true
                     visible: app.iconReady
                   }
+                  // Inset like app artwork, so the box keeps clear of the
+                  // hover plate when the icon lifts.
                   Rectangle {
                     anchors.fill: parent
+                    anchors.margins: Style.space(4)
                     visible: app.glyph
                     radius: Style.space(13)
                     color: appHover.containsMouse ? home.cardHover : home.cardFill
@@ -977,7 +982,7 @@ FocusScope {
                       anchors.centerIn: parent
                       text: app.modelData.kind === "web-search" || app.modelData.kind === "web-result" ? "↗" : app.modelData.kind === "app" ? app.title.charAt(0).toUpperCase() : "›"
                       color: Commons.Color.accent
-                      font.pixelSize: app.caption ? Style.font.body : Style.font.heading
+                      font.pixelSize: app.badge ? Style.font.body : Style.font.heading
                       font.weight: Font.DemiBold
                     }
                   }
@@ -996,10 +1001,11 @@ FocusScope {
                     id: appLabel
                     objectName: "tileTitle"
                     anchors.centerIn: parent
-                    width: Math.min(implicitWidth, app.width - Style.space(app.caption ? 8 : 18))
+                    width: Math.min(implicitWidth, app.width - Style.space(app.badge ? 8 : 18))
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    maximumLineCount: 2
+                    // A path caption keeps the full icon, so the title gets one line.
+                    maximumLineCount: app.caption && !app.badge ? 1 : 2
                     elide: Text.ElideRight
                     lineHeight: 0.92
                     text: app.title
@@ -1015,7 +1021,8 @@ FocusScope {
                   y: iconBox.y + iconBox.height + Style.space(5) + appLabel.height + Style.space(5)
                   width: Math.min(implicitWidth, app.width - Style.space(14))
                   horizontalAlignment: Text.AlignHCenter
-                  elide: Text.ElideRight
+                  // Paths keep their nearest parent visible.
+                  elide: app.badge ? Text.ElideRight : Text.ElideLeft
                   text: app.caption
                   color: home.muted
                   font.pixelSize: home.tiny
