@@ -914,7 +914,9 @@ FocusScope {
                 Item {
                   id: iconBox
                   anchors.horizontalCenter: parent.horizontalCenter
-                  y: Style.space(5) - (appHover.containsMouse ? Style.space(2) : 0)
+                  // The hover plate is inset 2px; resting at 8 and lifting to 6
+                  // keeps every icon type (artwork, letter, glyph) 4px clear.
+                  y: Style.space(8) - (appHover.containsMouse ? Style.space(2) : 0)
                   // A captioned (web-search) tile has no app icon, only the ↗
                   // badge: a smaller badge leaves the fixed cell room for a
                   // two-line title plus the engine caption.
@@ -932,11 +934,10 @@ FocusScope {
                     mipmap: true
                     visible: app.iconReady
                   }
-                  // Inset like app artwork, so the box keeps clear of the
-                  // hover plate when the icon lifts.
+                  // Inset slightly, like app artwork.
                   Rectangle {
                     anchors.fill: parent
-                    anchors.margins: Style.space(4)
+                    anchors.margins: Style.space(2)
                     visible: app.glyph
                     radius: Style.space(13)
                     color: appHover.containsMouse ? home.cardHover : home.cardFill
