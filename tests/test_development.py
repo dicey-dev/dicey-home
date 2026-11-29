@@ -129,3 +129,36 @@ class DevelopmentTest(unittest.TestCase):
                 with self.assertRaises(subprocess.CalledProcessError):
                     dev.restore(journal, Path(directory), PLUGIN_ID)
             self.assertTrue(journal.exists())
+
+    def test_shell_calls_get_more_than_the_default_ipc_window(self):
+        with patch.object(dev.subprocess, "run") as run:
+            dev.command("omarchy-shell", "shell", "ping")
+        self.assertEqual(run.call_args.kwargs["env"]["OMARCHY_SHELL_IPC_TIMEOUT"], "10s")
+
+    def test_unanswered_rescan_is_asked_again(self):
+        busy = subprocess.CalledProcessError(1, "omarchy-shell", stderr="omarchy-shell is not responding\n")
+        with patch.object(dev, "command", side_effect=[busy, ""]) as command:
+            dev.rescan()
+        self.assertEqual(command.call_count, 2)
+
+    def test_other_rescan_failures_are_not_retried(self):
+        gone = subprocess.CalledProcessError(1, "omarchy-shell", stderr="omarchy-shell is not running\n")
+        with patch.object(dev, "command", side_effect=gone) as command:
+            with self.assertRaises(subprocess.CalledProcessError):
+                dev.rescan()
+        self.assertEqual(command.call_count, 1)
+
+    def test_discovery_does_not_flood_a_reloading_shell(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        def listed():
+            return [{"id": PLUGIN_ID + ".dev"}] if clock[0] >= 3 else []
+
+        with patch.object(dev.time, "monotonic", side_effect=lambda: clock[0]), \
+             patch.object(dev.time, "sleep", side_effect=sleep), \
+             patch.object(dev, "listed", side_effect=listed), patch.object(dev, "rescan") as rescan:
+            dev.rescan_until(PLUGIN_ID + ".dev", True)
+        self.assertLessEqual(rescan.call_count, 4)
