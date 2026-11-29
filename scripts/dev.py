@@ -19,8 +19,23 @@ EXCLUDED = {".git", ".dev", ".venv", ".serena", ".opencode", "__pycache__",
 MARKER = ".dicey-development"
 
 
+# The shell's main thread stalls for ~2s while it reloads a plugin, which is
+# exactly omarchy-shell's default IPC window; give development calls headroom.
+SHELL_ENV = {**os.environ, "OMARCHY_SHELL_IPC_TIMEOUT": os.environ.get("OMARCHY_SHELL_IPC_TIMEOUT", "10s")}
+
+
 def command(*args):
-    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=30).stdout.strip()
+    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=30, env=SHELL_ENV).stdout.strip()
+
+
+def rescan():
+    # Rescanning is idempotent, so a missed answer is safe to ask again.
+    for attempt in range(3):
+        try:
+            return command("omarchy-shell", "shell", "rescanPlugins")
+        except subprocess.CalledProcessError as error:
+            if "not responding" not in (error.stderr or "") or attempt == 2:
+                raise
 
 
 def snapshot(root):
@@ -111,7 +126,7 @@ def deploy(files, plugins, plugin_id):
             if old.exists():
                 old.rename(target)
             raise
-    command("omarchy-shell", "shell", "rescanPlugins")
+    rescan()
 
 
 def listed():
@@ -119,15 +134,20 @@ def listed():
 
 
 def rescan_until(plugin_id, present):
-    # rescanPlugins returns before the shell's manifest subprocess finishes.
-    deadline = time.monotonic() + 10
+    # rescanPlugins returns before the shell's manifest subprocess finishes,
+    # and a rescan asked for mid-scan is dropped, so poll and re-ask rarely
+    # instead of flooding a shell that is busy reloading.
+    deadline = time.monotonic() + 20
+    asked = 0.0
     while True:
-        command("omarchy-shell", "shell", "rescanPlugins")
+        if time.monotonic() - asked >= 1:
+            rescan()
+            asked = time.monotonic()
         if any(row["id"] == plugin_id for row in listed()) == present:
             return
         if time.monotonic() >= deadline:
             raise ValueError(f"Shell discovery did not settle for {plugin_id}")
-        time.sleep(0.1)
+        time.sleep(0.2)
 
 
 def restore(journal, plugins, plugin_id):

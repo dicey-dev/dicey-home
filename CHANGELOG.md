@@ -115,6 +115,13 @@ have rough edges.
   app-grid targets have hover states.
 - **Profile.** The avatar portrait decodes at a fixed size behind a separate
   circular mask, the same crash hardening the album art got.
+- **Development script.** `scripts/dev.py start` no longer fails with
+  "omarchy-shell is not responding". The shell stalls for about two seconds
+  while it reloads a plugin, which is exactly `omarchy-shell`'s default IPC
+  window, and the script was asking for a rescan every 100 ms. Its shell calls
+  now allow 10 seconds (an explicit `OMARCHY_SHELL_IPC_TIMEOUT` still wins), a
+  rescan that goes unanswered is asked again, and discovery re-asks at most
+  once a second.
 
 ## [0.1.0] - 2026-11-04
 
