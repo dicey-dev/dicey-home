@@ -25,16 +25,19 @@ Dicey checkout, installer, or synchronization service is required.
 
 | | |
 |---|---|
-| ![Dicey Home at rest: 02 / COMMANDS shows the Omarchy menu as tiles beside notifications, media, workspaces and hardware](docs/screenshots/home.png) | ![02 / INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) |
-| **Home.** With an empty search, **02 / COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Notifications and media sit on the left, **04 / WORKSPACES** below the commands, **03 / HARDWARE** on the right. | **Submenus.** Install, Style, Capture, System and every other submenu open inside 02. Backspace or Esc goes back one level and returns the cursor to where you were. |
-| ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) | ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) |
-| **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in 02 instead of a separate card. Esc returns to the menu it came from. | **Search.** Typing turns 02 into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. |
-| ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) | ![Bar icon in three states: six unread with one urgent, all read, and do not disturb](docs/screenshots/bar-widget.png) |
-| **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. | **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |
+| ![Dicey Home at rest: 02 / COMMANDS shows the Omarchy menu as tiles beside notifications, media, workspaces and hardware](docs/screenshots/home.png) | ![Dicey Home in glass mode: the same dashboard over a blurred stock Last Horizon wallpaper with translucent cards](docs/screenshots/home-glass.png) |
+| **Home.** With an empty search, **02 / COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Notifications and media sit on the left, **04 / WORKSPACES** below the commands, **03 / HARDWARE** on the right. | **Glass.** Glass: On blurs the wallpaper behind translucent cards; Solid (left) keeps matte surfaces. The choice is saved. |
+| ![02 / INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) | ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) |
+| **Submenus.** Install, Style, Capture, System and every other submenu open inside 02. Backspace or Esc goes back one level and returns the cursor to where you were. | **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in 02 instead of a separate card. Esc returns to the menu it came from. |
+| ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) | ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) |
+| **Search.** Typing turns 02 into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. | **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. |
+| ![Bar icon in three states: six unread with one urgent, all read, and do not disturb](docs/screenshots/bar-widget.png) |  |
+| **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |  |
 
 Screenshots are rendered offscreen from this repository's QML with sample data:
 the notifications, user name, app list and process list are placeholders, and
-the workspace console uses a test fixture. CPU, memory and network readings are
+the workspace console uses a test fixture; the glass shot blurs Omarchy's stock
+Last Horizon wallpaper. CPU, memory and network readings are
 live from the capture machine.
 
 ## Features
