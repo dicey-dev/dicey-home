@@ -26,13 +26,11 @@ Dicey checkout, installer, or synchronization service is required.
 | | |
 |---|---|
 | ![Dicey Home at rest: 02 / COMMANDS shows the Omarchy menu as tiles beside notifications, media, workspaces and hardware](docs/screenshots/home.png) | ![Dicey Home in glass mode: the same dashboard over a blurred stock Last Horizon wallpaper with translucent cards](docs/screenshots/home-glass.png) |
-| **Home.** With an empty search, **02 / COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Notifications and media sit on the left, **04 / WORKSPACES** below the commands, **03 / HARDWARE** on the right. | **Glass.** Glass: On blurs the wallpaper behind translucent cards; Solid (left) keeps matte surfaces. The choice is saved. |
+| **Home.** With an empty search, **02 / COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Media and notifications (grouped by app, here with Signal open) sit on the left, **04 / WORKSPACES** below the commands, **03 / HARDWARE** on the right. | **Glass.** Glass: On blurs the wallpaper behind translucent cards; Solid (left) keeps matte surfaces. The choice is saved. |
 | ![02 / INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) | ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) |
 | **Submenus.** Install, Style, Capture, System and every other submenu open inside 02. Backspace or Esc goes back one level and returns the cursor to where you were. | **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in 02 instead of a separate card. Esc returns to the menu it came from. |
 | ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) | ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) |
 | **Search.** Typing turns 02 into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. | **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. |
-| ![Bar icon in three states: six unread with one urgent, all read, and do not disturb](docs/screenshots/bar-widget.png) |  |
-| **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |  |
 
 Screenshots are rendered offscreen from this repository's QML with sample data:
 the notifications, user name, app list and process list are placeholders, and
@@ -42,12 +40,14 @@ live from the capture machine.
 
 ## Features
 
-- **Notification hub.** The existing Home bar icon shows an unread count (up to
-  **99+**), urgency and DND status. Click it to open Home at **Notifications**.
-  Read the newest live/recent entries, filter unread, explicitly mark all read,
-  toggle DND, or use the host's latest-toast/replay controls. Clearing shared
-  history requires confirmation; opening Home never marks or deletes
-  notifications. See [notification behavior and host limitations](docs/notifications.md).
+- **Notifications.** Click the Home bar icon to open Home at
+  **Notifications**: recent notifications grouped by app with the app's icon,
+  with browser notifications grouped by website (and named after the matching
+  Omarchy web app, if installed). Groups start collapsed; open one to see its
+  entries, and press Enter on an entry to jump to the app it came from. Remove
+  an entry or a group with ×, or clear everything; this only tidies Home's list
+  and never touches Omarchy's history or toasts. The bar icon shows DND status.
+  See [notification behavior and host limitations](docs/notifications.md).
 - **Command palette.** A 720-logical-pixel command palette for Omarchy's
   existing application/menu launcher, with the stock ranking, routes, menu
   actions, app uninstall and dmenu behavior intact.
@@ -128,12 +128,12 @@ are unavailable when their applications are absent. `pactl` comes from
 needed for browser/file actions. See [Security boundaries](docs/security-review.md):
 search queries may go to your configured engine while typing, browser search
 preferences are read-only, and avatars/media artwork come from your session.
-Notification text is read locally from Omarchy's existing snapshot files; it is
+Notification text is read locally from Omarchy's `live.json`/`history.json`; it is
 not sent over the network or duplicated into another history database. One
-shell-owned Python helper watches those files while Home is loaded. Only a read
-watermark is stored in Home's own preferences. Notification content renders as
-plain text; sender images, URLs and stored commands are not loaded or executed
-by the feed. Explicit toast actions are delegated to the host via public IPC.
+shell-owned Python helper watches those files while Home is loaded. Only the
+keys of removed entries (no content) are stored in Home's own state. Notification
+content renders as plain text; sender images, URLs and stored commands are not
+loaded or executed. The only host command is DND, through public IPC.
 
 ### Known issues on newer hosts
 
@@ -142,8 +142,6 @@ Observed on Omarchy 4.5.0 (Qt 6.12, Quickshell 0.3.2), outside the tested range:
 - Earlier Home builds referred to theme colors as bare `Color.menu.*`, which
   this Qt build resolves to Qt's own `Color` type (a light background with dark
   tiles). Home now uses `Commons.Color.*`.
-- The notification reader expects Omarchy 4.0.6's per-notification snapshot
-  files; newer hosts store history differently, so the feed can stay empty.
 - The Quiet mode tile can show **UNKNOWN** where the host no longer offers the
   `dndState` notification call.
 

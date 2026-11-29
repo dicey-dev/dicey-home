@@ -111,11 +111,26 @@ have rough edges.
   `wifi`. Saved focus keys in `layout.json` are ignored and dropped on the
   next save. Quiet/DND lives in the Notifications hub; the theme picker stays
   in the top bar.
-- **Notifications.** A notification hub with an unread/DND indicator on the
-  Home bar icon replaces Workspace shortcuts. Notifications sit on recessed
-  cards with an inset accent/urgent rail and one compact
-  `app · LIVE/URGENT · time` row. An empty feed shows a framed bell (or DND)
-  badge, and `Overwhelmed?` shows its shortcut as a keycap.
+- **Notifications.** The left column's notification card replaces Workspace
+  shortcuts. It reads Omarchy 4.5's `live.json`/`history.json` store (the old
+  per-file snapshot reader showed an empty feed on Omarchy 4.5) and groups
+  notifications by app, each group with its app's icon. Browser notifications
+  are grouped by website and labelled with the browser; a website installed as
+  an Omarchy web app shows that web app's name. Groups are collapsed boxes that
+  preview the newest entry; click, Enter or → opens one, and an open group's
+  header stays pinned while you scroll it. Enter or double-click on an entry
+  focuses the app, web app or website it came from and closes Home. × or
+  Delete removes an entry, × on a group (or Delete on its header, Shift+Delete
+  from an entry) removes the group, and Clear all asks once. Removal hides
+  entries in Home only and persists across restarts; Omarchy's history and
+  toasts are untouched. New notifications no longer scroll the list back to an
+  off-screen selection. There is no read/unread state, unread filter or count
+  badge; the bar icon shows only DND and reader status, and the latest-toast,
+  replay and clear-history controls are gone. DND is the one host command. An
+  empty list shows a framed bell (or DND) badge, and `Overwhelmed?` shows its
+  shortcut as a keycap.
+- **Release notes.** Every version has `docs/releases/vX.Y.Z.md`, written by
+  `scripts/version.py` and enforced by its `check`.
 - **Hardware console.** `03 / HARDWARE` adds a CPU oscilloscope that
   auto-scales and labels its real span (`71s` at 1.2s polling), plus GPU, load
   average, a memory composition with a uniform `7.6 / 31.0 GiB` readout, and
