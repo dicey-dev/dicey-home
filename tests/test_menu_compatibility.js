@@ -15,6 +15,11 @@ assert.ok(output.includes('DiceyHome.Home {'));
 assert.ok(output.includes('accent: String(Commons.Color.accent)'));
 assert.doesNotMatch(output, /(?<!\.)\bColor\.accent/);
 assert.equal((output.match(/onFilterTextChanged:/g) || []).length, 1);
+// Home draws its own backdrop; the stock scrim must not double-darken it,
+// while every other menu (and the delete confirm) keeps the stock scrim.
+if (stock.includes('    Rectangle {\n      anchors.fill: parent\n      color: root.scrim\n    }'))
+  assert.ok(output.includes('color: root.diceyFullscreenActive ? "transparent" : root.scrim'));
+assert.ok(output.includes('scrim: root.scrim'));
 if (stock.includes('id: filterInput')) {
   assert.equal((output.match(/id: filterInput/g) || []).length, 1);
   assert.match(output, /onFilterTextChanged: \{ if \(filterInput.text !== filterText\).*diceyQueueWeb\(\)/);

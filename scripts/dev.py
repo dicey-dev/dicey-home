@@ -39,6 +39,23 @@ def snapshot(root):
     return files
 
 
+def durable_write(path, data):
+    with path.open("wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def sync_tree(root):
+    # A crash right after rename otherwise leaves zero-length files behind.
+    for directory, _dirs, _names in os.walk(root, topdown=False):
+        descriptor = os.open(directory, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
 def write_stage(files, stage, plugin_id):
     dev_id = plugin_id + ".dev"
     for relative, data in files.items():
@@ -47,18 +64,30 @@ def write_stage(files, stage, plugin_id):
         # Scope literal IPC/state IDs in the development copy, not the source.
         if relative.suffix in {".qml", ".js", ".py", ".json"}:
             data = data.decode().replace(plugin_id, dev_id).encode()
-        destination.write_bytes(data)
+        durable_write(destination, data)
     manifest_path = stage / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     manifest["id"] = dev_id
     if isinstance(manifest.get("name"), str):
         manifest["name"] += " (development)"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
-    (stage / MARKER).write_text(plugin_id + "\n")
+    durable_write(manifest_path, (json.dumps(manifest, indent=2) + "\n").encode())
+    durable_write(stage / MARKER, (plugin_id + "\n").encode())
+    sync_tree(stage)
 
 
-def require_owned(target, plugin_id):
-    if target.is_symlink() or not (target / MARKER).is_file() or (target / MARKER).read_text() != plugin_id + "\n":
+def crash_truncated(target, plugin_id):
+    """A pre-fsync copy can come back after a crash with an empty marker."""
+    try:
+        return (target / MARKER).stat().st_size == 0 and \
+            json.loads((target / "manifest.json").read_text()).get("id") == plugin_id + ".dev"
+    except (OSError, ValueError):
+        return False
+
+
+def require_owned(target, plugin_id, recovering=False):
+    if target.is_symlink() or not (target / MARKER).is_file():
+        raise ValueError(f"Refusing to replace an unmanaged development folder: {target}")
+    if (target / MARKER).read_text() != plugin_id + "\n" and not (recovering and crash_truncated(target, plugin_id)):
         raise ValueError(f"Refusing to replace an unmanaged development folder: {target}")
 
 
@@ -77,6 +106,7 @@ def deploy(files, plugins, plugin_id):
             target.rename(old)
         try:
             stage.rename(target)
+            sync_tree(plugins)
         except OSError:
             if old.exists():
                 old.rename(target)
@@ -107,7 +137,7 @@ def restore(journal, plugins, plugin_id):
     dev_id = plugin_id + ".dev"
     target = plugins / dev_id
     if target.exists() or target.is_symlink():
-        require_owned(target, plugin_id)
+        require_owned(target, plugin_id, recovering=True)
     if any(row["id"] == dev_id and row["enabled"] for row in listed()):
         command("omarchy", "plugin", "disable", dev_id)
     command("omarchy", "plugin", "enable", previous)

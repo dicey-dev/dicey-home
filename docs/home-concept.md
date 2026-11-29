@@ -73,3 +73,19 @@ facades where available:
 The btop artwork suggests a TUI tile; the HTML does not embed a real PTY.
 Whether to embed a terminal surface or render lightweight terminal-like metrics
 is an implementation decision to make after reviewing the design.
+
+## Concept 02 — workspaces and relocated media
+
+The redesign replaces the native **In the flow** / **Make space** utilities
+row (Currently Playing + Focus & Session) with `04 / WORKSPACES`, studied in
+`mockups/workspace-opus/` (see `preview.png` and `preview-glass-idle.png`). The
+centre column becomes apps above a workspace console: one lane per monitor
+drawn to its real aspect and window geometry, workspace tabs, a window
+inspector and a specials / send-to panel. Currently Playing moves to the top of
+the left column as a compact record sleeve with a peeking vinyl, at one fixed
+height so Notifications below never shift. Focus & Session — the focus timer
+and the quiet / Wi-Fi / theme / lock tiles — is retired: DND lives in the
+Notifications hub and the theme picker in the top bar. A second accent,
+**sand** (accent tinted toward a warm sand, kept at ≥ 3:1 against the stage
+wells), marks console selection and drop targets so they never read as
+Hyprland's own focus colour.

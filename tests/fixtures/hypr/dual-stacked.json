@@ -1,0 +1,398 @@
+{
+ "_note": "Ultrawide HDMI-A-1 stacked above a 1.25x-scaled eDP-1 laptop panel; Omarchy blocks 1 and 0; mixed modes.",
+ "monitors": [
+  {
+   "id": 1,
+   "name": "eDP-1",
+   "description": "LG Display 0x0753",
+   "width": 1920,
+   "height": 1200,
+   "refreshRate": 60.0,
+   "x": 320,
+   "y": 1080,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1.25,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 0,
+   "name": "HDMI-A-1",
+   "description": "Acer Technologies XZ306C X 2525003393V01",
+   "width": 2560,
+   "height": 1080,
+   "refreshRate": 144.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 11,
+   "name": "11",
+   "monitor": "HDMI-A-1",
+   "monitorID": 0,
+   "windows": 3,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "scrolling"
+  },
+  {
+   "id": 12,
+   "name": "12",
+   "monitor": "HDMI-A-1",
+   "monitorID": 0,
+   "windows": 2,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "eDP-1",
+   "monitorID": 1,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 2,
+   "name": "2",
+   "monitor": "eDP-1",
+   "monitorID": 1,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  }
+ ],
+ "clients": [
+  {
+   "address": "0x5615d03bd440",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    1270,
+    1037
+   ],
+   "workspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "com.t3tools.T3Code",
+   "title": "T3 Code",
+   "initialClass": "com.t3tools.T3Code",
+   "initialTitle": "T3 Code",
+   "pid": 2101,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 0
+  },
+  {
+   "address": "0x5615d0236580",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    1286,
+    37
+   ],
+   "size": [
+    1270,
+    1037
+   ],
+   "workspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "com.mitchellh.ghostty",
+   "title": "~/projects/dicey-home",
+   "initialClass": "com.mitchellh.ghostty",
+   "initialTitle": "~/projects/dicey-home",
+   "pid": 2102,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 1
+  },
+  {
+   "address": "0x5615d0236990",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    2566,
+    37
+   ],
+   "size": [
+    1270,
+    1037
+   ],
+   "workspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "com.mitchellh.ghostty",
+   "title": "btop",
+   "initialClass": "com.mitchellh.ghostty",
+   "initialTitle": "btop",
+   "pid": 2103,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 4
+  },
+  {
+   "address": "0x5615d01b46d0",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    1270,
+    1037
+   ],
+   "workspace": {
+    "id": 12,
+    "name": "12"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "zen",
+   "title": "Dicey Bar — Zen Browser",
+   "initialClass": "zen",
+   "initialTitle": "Dicey Bar — Zen Browser",
+   "pid": 2104,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 2
+  },
+  {
+   "address": "0x5615d01b4aa0",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    1286,
+    37
+   ],
+   "size": [
+    1270,
+    1037
+   ],
+   "workspace": {
+    "id": 12,
+    "name": "12"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "Alacritty",
+   "title": "nvim",
+   "initialClass": "Alacritty",
+   "initialTitle": "nvim",
+   "pid": 2105,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 3
+  },
+  {
+   "address": "0x5615d0aa0010",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    326,
+    1117
+   ],
+   "size": [
+    1524,
+    917
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 1,
+   "class": "discord",
+   "title": "#omarchy-dev",
+   "initialClass": "discord",
+   "initialTitle": "#omarchy-dev",
+   "pid": 2106,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 6
+  },
+  {
+   "address": "0x5615d0aa0020",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    500,
+    1300
+   ],
+   "size": [
+    800,
+    600
+   ],
+   "workspace": {
+    "id": 2,
+    "name": "2"
+   },
+   "floating": true,
+   "monitor": 1,
+   "class": "Basecamp",
+   "title": "Card Table",
+   "initialClass": "Basecamp",
+   "initialTitle": "Card Table",
+   "pid": 2107,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 7
+  }
+ ],
+ "activeworkspace": {
+  "id": 11,
+  "name": "11",
+  "monitor": "HDMI-A-1",
+  "monitorID": 0,
+  "windows": 3,
+  "hasfullscreen": false,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "scrolling"
+ },
+ "activewindow": {
+  "address": "0x5615d03bd440",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   6,
+   37
+  ],
+  "size": [
+   1270,
+   1037
+  ],
+  "workspace": {
+   "id": 11,
+   "name": "11"
+  },
+  "floating": false,
+  "monitor": 0,
+  "class": "com.t3tools.T3Code",
+  "title": "T3 Code",
+  "initialClass": "com.t3tools.T3Code",
+  "initialTitle": "T3 Code",
+  "pid": 2101,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 0,
+  "fullscreenClient": 0,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 0
+ },
+ "version": {
+  "version": "0.56.2",
+  "tag": "v0.56.2",
+  "branch": "v0.56.2"
+ },
+ "monitorWorkspaces": "0\teDP-1\tLG Display 0x0753\n1\tHDMI-A-1\tAcer Technologies XZ306C X 2525003393V01\n2\t\tTCL Corporation Beyond TV 0x00010000\n",
+ "layouts": {
+  "11": "o.workspace_mode({ workspace = \"11\", mode = \"scrolling\" })\n",
+  "2": "o.workspace_mode({ workspace = \"2\", mode = \"floating\" })\n",
+  "default": "o.workspace_mode({ default = \"dwindle\" })\n"
+ },
+ "lua": true,
+ "layoutToggle": true
+}

@@ -62,6 +62,41 @@ class WebResultsTests(unittest.TestCase):
         self.assertEqual(result["rows"], [])
         request.assert_not_called()
 
+    def test_redirect_engine_keeps_search_tile_ready(self):
+        # Unduck-style engines answer with a redirect page and no parseable results:
+        # the engine stays ready (so the "Search the web" tile shows its name) and no other provider is tried.
+        engine = {"browser": "Google Chrome", "name": "Unduck", "mode": "url", "desktop": "google-chrome.desktop",
+                  "template": "https://unduck.link?q={searchTerms}", "profile": "/p"}
+
+        class Page:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, limit): return b"<html><script>location.replace('https://duckduckgo.com')</script></html>"
+            def geturl(self): return "https://unduck.link/?q=omarchy+linux"
+        with patch.object(web.browser_search, "resolve", return_value=engine), \
+                patch.object(web.urllib.request, "urlopen", return_value=Page()) as request:
+            result = web.query_results("omarchy linux")
+        self.assertEqual(request.call_count, 1)
+        self.assertEqual(result["status"], "unavailable")
+        self.assertEqual(result["engine"]["name"], "Unduck")
+        self.assertTrue(result["engine"]["ready"])
+
+    def test_omarchy_wrapper_desktop_still_resolves_engine(self):
+        with patch.object(web.browser_search, "default_desktop", return_value="zen.desktop"), \
+                patch.object(web.browser_search, "desktop_entry", return_value=("Zen Browser", ["/opt/zen-browser-bin/zen-bin", "%u"])), \
+                patch.object(web.urllib.request, "urlopen") as request:
+            result = web.query_results("omarchy linux")
+        self.assertEqual(result["status"], "native")
+        self.assertEqual(result["engine"]["browser"], "Zen Browser")
+        self.assertTrue(result["engine"]["ready"])
+        request.assert_not_called()
+
+    def test_question_mark_prefix_is_not_part_of_the_query(self):
+        with patch.object(web, "query_results", return_value={}) as run, patch.object(web.sys, "argv", ["web-results.py", "?  omarchy linux "]), \
+                patch("builtins.print"):
+            web.main()
+        run.assert_called_once_with("omarchy linux")
+
     def test_helper_never_writes_cache_files_into_watched_plugin_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             plugin = Path(directory)

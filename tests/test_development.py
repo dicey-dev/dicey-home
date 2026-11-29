@@ -72,6 +72,36 @@ class DevelopmentTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unmanaged"):
                 dev.deploy(dev.snapshot(ROOT), plugins, PLUGIN_ID)
 
+    def test_restore_recovers_a_crash_truncated_copy_but_deploy_does_not(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plugins = Path(directory) / "plugins"
+            target = plugins / (PLUGIN_ID + ".dev")
+            target.mkdir(parents=True)
+            (target / dev.MARKER).write_text("")
+            (target / "manifest.json").write_text(json.dumps({"id": PLUGIN_ID + ".dev"}))
+            with self.assertRaisesRegex(ValueError, "unmanaged"):
+                dev.deploy(dev.snapshot(ROOT), plugins, PLUGIN_ID)
+            journal = Path(directory) / "session.json"
+            journal.write_text(json.dumps({"previous": PLUGIN_ID}))
+            with patch.object(dev, "listed", return_value=[]), patch.object(dev, "command"), \
+                 patch.object(dev, "rescan_until"):
+                dev.restore(journal, plugins, PLUGIN_ID)
+            self.assertFalse(target.exists())
+            self.assertFalse(journal.exists())
+
+    def test_restore_still_refuses_an_empty_marker_for_another_plugin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / (PLUGIN_ID + ".dev")
+            target.mkdir()
+            (target / dev.MARKER).write_text("")
+            (target / "manifest.json").write_text(json.dumps({"id": "someone.else"}))
+            journal = Path(directory) / "session.json"
+            journal.write_text(json.dumps({"previous": PLUGIN_ID}))
+            with patch.object(dev, "listed", return_value=[]), patch.object(dev, "command"):
+                with self.assertRaisesRegex(ValueError, "unmanaged"):
+                    dev.restore(journal, Path(directory), PLUGIN_ID)
+            self.assertTrue(target.exists())
+
     def test_start_restores_previous_activation_on_interrupt(self):
         kind = "bar" if PLUGIN_ID == "dicey.bar" else "menu"
         rows = [{"id": PLUGIN_ID, "kinds": [kind], "enabled": True}]

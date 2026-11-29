@@ -5,6 +5,7 @@ import qs.Commons
 import qs.services as Services
 import "Makeover.js" as Makeover
 import "home/HomeModel.js" as HomeModel
+import "home/WorkspaceModel.js" as WorkspaceModel
 import "home" as Home
 
 // Adapt the installed menu rather than freeze a fork of its application engine,
@@ -25,10 +26,14 @@ Item {
   property bool layoutDirectoryReady: false
   property bool layoutDirty: false
   property var hiddenTiles: []
-  property double focusDeadline: 0
-  property int focusPaused: 1500
-  property double focusNow: Date.now()
-  readonly property int focusRemaining: HomeModel.focusRemaining(focusDeadline, focusPaused, focusNow)
+  // Dicey workspace labels keyed by Hyprland workspace id (max 40, 16 chars).
+  property var workspaceLabels: ({})
+  // Glass renders the blurred desktop wallpaper behind translucent cards;
+  // solid keeps opaque matte surfaces. Persisted with the layout.
+  property bool glassMode: true
+  // Hardware console preferences: temperature unit and sampling cadence.
+  property string tempUnit: "C"
+  property real pollInterval: 1.2
   readonly property string layoutStateDirectory: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/dicey.home"
   readonly property string layoutStatePath: layoutStateDirectory + "/layout.json"
   readonly property var applicationApi: host.shell && host.shell.appLibrary ? host.shell.appLibrary : localApps.item
@@ -51,8 +56,12 @@ Item {
       if (saved && typeof saved.fullscreen === "boolean") fullscreen = saved.fullscreen
       else if (saved && typeof saved.fullWidth === "boolean") fullscreen = saved.fullWidth
       hiddenTiles = HomeModel.normalizeHidden(saved && saved.hiddenTiles)
-      if (saved && typeof saved.focusPaused === "number") focusPaused = Math.max(0, Math.min(1500, saved.focusPaused))
-      if (saved && typeof saved.focusDeadline === "number" && saved.focusDeadline > Date.now()) focusDeadline = saved.focusDeadline
+      if (saved && typeof saved.glassMode === "boolean") glassMode = saved.glassMode
+      if (saved && saved.tempUnit !== undefined) tempUnit = HomeModel.tempUnit(saved.tempUnit)
+      if (saved && saved.pollInterval !== undefined) pollInterval = HomeModel.pollInterval(saved.pollInterval)
+      // Retired Focus & Session keys (focusDeadline/Paused/Duration) are
+      // ignored here and dropped on the next save.
+      workspaceLabels = WorkspaceModel.normalizeLabels(saved && saved.workspaceLabels)
     } catch (error) {
       console.warn("Dicey Home: could not read saved layout:", String(error))
     }
@@ -64,7 +73,8 @@ Item {
     // A toggle during first-run directory creation is saved when mkdir exits.
     if (!layoutReady || !layoutDirectoryReady || !layoutDirty) return
     layoutStateFile.setText(JSON.stringify({version: 2, fullscreen: fullscreen, hiddenTiles: hiddenTiles,
-      focusDeadline: focusDeadline, focusPaused: focusPaused}) + "\n")
+      glassMode: glassMode, tempUnit: tempUnit, pollInterval: pollInterval,
+      workspaceLabels: WorkspaceModel.normalizeLabels(workspaceLabels)}) + "\n")
     layoutDirty = false
   }
 
@@ -89,13 +99,37 @@ Item {
     return "ok"
   }
   function restoreTiles() { hiddenTiles = []; layoutDirty = true; saveLayout(); return "ok" }
-  function focusControl(action) {
-    focusNow = Date.now()
-    if (action === "reset") { focusDeadline = 0; focusPaused = 1500 }
-    else if (action === "toggle") {
-      if (focusDeadline > 0) { focusPaused = focusRemaining; focusDeadline = 0 }
-      else focusDeadline = focusNow + (focusPaused || 1500) * 1000
-    } else return "unknown"
+  function toggleGlass() {
+    glassMode = !glassMode
+    layoutDirty = true; saveLayout()
+    return glassMode ? "glass" : "solid"
+  }
+  function setTempUnit(unit) {
+    var next = HomeModel.tempUnit(unit)
+    if (next !== unit) return "unknown"
+    if (tempUnit !== next) { tempUnit = next; layoutDirty = true; saveLayout() }
+    return next
+  }
+  function setPollInterval(seconds) {
+    var value = Number(seconds), next = HomeModel.pollInterval(value)
+    if (Math.abs(next - value) > 0.001) return "unknown"
+    if (pollInterval !== next) { pollInterval = next; layoutDirty = true; saveLayout() }
+    return String(next)
+  }
+  function setWorkspaceLabel(id, text) {
+    var key = String(id)
+    if (!/^[1-9][0-9]{0,3}$/.test(key)) return "unknown"
+    var next = WorkspaceModel.setLabel(workspaceLabels, Number(key), String(text === undefined ? "" : text))
+    if (JSON.stringify(next) === JSON.stringify(workspaceLabels)) return next[key] ? "ok" : "cleared"
+    workspaceLabels = next
+    layoutDirty = true; saveLayout()
+    return next[key] ? "ok" : "cleared"
+  }
+  // A moved workspace keeps its label under the id Omarchy gave it.
+  function migrateWorkspaceLabel(fromId, toId) {
+    var next = WorkspaceModel.migrateLabel(workspaceLabels, fromId, toId)
+    if (JSON.stringify(next) === JSON.stringify(workspaceLabels)) return "ok"
+    workspaceLabels = next
     layoutDirty = true; saveLayout()
     return "ok"
   }
@@ -159,7 +193,9 @@ Item {
     state.layoutReady = layoutReady
     state.layoutStatePath = layoutStatePath
     state.hiddenTiles = hiddenTiles
-    state.focusTimer = {remaining: focusRemaining, running: focusDeadline > 0}
+    state.workspaceLabels = workspaceLabels
+    state.glassMode = glassMode
+    state.hardware = {tempUnit: tempUnit, pollInterval: pollInterval}
     state.notifications = Home.NotificationStore.inspect()
     state.appCount = host.menu && host.menu.appLibrary ? host.menu.appLibrary.sortedEntries("").length : 0
     return JSON.stringify(state)
@@ -200,20 +236,6 @@ Item {
       host.layoutDirectoryReady = code === 0 && status === 0
       if (host.layoutDirectoryReady) host.saveLayout()
       else console.warn("Dicey Home: could not create layout state directory")
-    }
-  }
-
-  Timer {
-    interval: 1000
-    repeat: true
-    running: host.focusDeadline > 0
-    onTriggered: {
-      host.focusNow = Date.now()
-      if (host.focusRemaining <= 0) {
-        host.focusDeadline = 0; host.focusPaused = 1500
-        host.layoutDirty = true; host.saveLayout()
-        Quickshell.execDetached(["notify-send", "Dicey Home", "Focus session complete. Time to take a break."])
-      }
     }
   }
 

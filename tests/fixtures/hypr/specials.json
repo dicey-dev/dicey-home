@@ -1,0 +1,353 @@
+{
+ "_note": "Special workspaces: scratchpad absent from Hyprland (still listed), qconsole live on HDMI-A-1, minimized windows with origin tags, a stale tag outside minimized, and an oddly named special.",
+ "monitors": [
+  {
+   "id": 0,
+   "name": "HDMI-A-1",
+   "description": "Acer Technologies XZ306C X 2525003393V01",
+   "width": 2560,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "specialWorkspace": {
+    "id": -98,
+    "name": "special:qconsole"
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 1,
+   "name": "eDP-1",
+   "description": "LG Display 0x0753",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 2560,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 11,
+   "name": "11",
+   "monitor": "HDMI-A-1",
+   "monitorID": 0,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "floating"
+  },
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "eDP-1",
+   "monitorID": 1,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": -98,
+   "name": "special:qconsole",
+   "monitor": "HDMI-A-1",
+   "monitorID": 0,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": -97,
+   "name": "special:minimized",
+   "monitor": "eDP-1",
+   "monitorID": 1,
+   "windows": 3,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": -96,
+   "name": "special:Weird Name",
+   "monitor": "eDP-1",
+   "monitorID": 1,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  }
+ ],
+ "clients": [
+  {
+   "address": "0xf1",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    200,
+    200
+   ],
+   "size": [
+    800,
+    600
+   ],
+   "workspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "floating": true,
+   "monitor": 0,
+   "class": "Basecamp",
+   "title": "Docs",
+   "initialClass": "Basecamp",
+   "initialTitle": "Docs",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [
+    "omarchy-minimized-from-3"
+   ],
+   "focusHistoryID": 1
+  },
+  {
+   "address": "0xf2",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    0,
+    37
+   ],
+   "size": [
+    2560,
+    500
+   ],
+   "workspace": {
+    "id": -98,
+    "name": "special:qconsole"
+   },
+   "floating": true,
+   "monitor": 0,
+   "class": "org.omarchy.qconsole",
+   "title": "qconsole",
+   "initialClass": "org.omarchy.qconsole",
+   "initialTitle": "qconsole",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 0
+  },
+  {
+   "address": "0xf3",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    100,
+    100
+   ],
+   "size": [
+    900,
+    700
+   ],
+   "workspace": {
+    "id": -97,
+    "name": "special:minimized"
+   },
+   "floating": true,
+   "monitor": 1,
+   "class": "Spotify",
+   "title": "Spotify",
+   "initialClass": "Spotify",
+   "initialTitle": "Spotify",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [
+    "omarchy-minimized-from-12"
+   ],
+   "focusHistoryID": 2
+  },
+  {
+   "address": "0xf4",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    100,
+    100
+   ],
+   "size": [
+    900,
+    700
+   ],
+   "workspace": {
+    "id": -97,
+    "name": "special:minimized"
+   },
+   "floating": true,
+   "monitor": 1,
+   "class": "Signal",
+   "title": "Signal",
+   "initialClass": "Signal",
+   "initialTitle": "Signal",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [
+    "floating-window*",
+    "omarchy-minimized-from-11*"
+   ],
+   "focusHistoryID": 3
+  },
+  {
+   "address": "0xf5",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    100,
+    100
+   ],
+   "size": [
+    900,
+    700
+   ],
+   "workspace": {
+    "id": -97,
+    "name": "special:minimized"
+   },
+   "floating": true,
+   "monitor": 1,
+   "class": "Notes",
+   "title": "untagged",
+   "initialClass": "Notes",
+   "initialTitle": "untagged",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [
+    "omarchy-minimized-from-x"
+   ],
+   "focusHistoryID": 4
+  }
+ ],
+ "activeworkspace": {
+  "id": 11,
+  "name": "11",
+  "monitor": "HDMI-A-1",
+  "monitorID": 0,
+  "windows": 1,
+  "hasfullscreen": false,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "floating"
+ },
+ "activewindow": {
+  "address": "0xf2",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   0,
+   37
+  ],
+  "size": [
+   2560,
+   500
+  ],
+  "workspace": {
+   "id": -98,
+   "name": "special:qconsole"
+  },
+  "floating": true,
+  "monitor": 0,
+  "class": "org.omarchy.qconsole",
+  "title": "qconsole",
+  "initialClass": "org.omarchy.qconsole",
+  "initialTitle": "qconsole",
+  "pid": 1000,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 0,
+  "fullscreenClient": 0,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 0
+ },
+ "version": {
+  "version": "0.56.2",
+  "tag": "v0.56.2",
+  "branch": "v0.56.2"
+ },
+ "monitorWorkspaces": "0\teDP-1\tLG Display 0x0753\n1\tHDMI-A-1\tAcer Technologies XZ306C X 2525003393V01\n",
+ "layouts": {
+  "11": "o.workspace_mode({ workspace = \"11\", mode = \"floating\" })\n"
+ },
+ "lua": true,
+ "layoutToggle": true
+}

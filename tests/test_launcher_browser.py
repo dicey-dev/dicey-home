@@ -28,11 +28,61 @@ class BrowserSearchTests(unittest.TestCase):
         self.assertEqual(url, "https://www.google.com/search?q=a+b&&ie=UTF-8")
 
     def test_default_browser_ignores_browser_shell_override_and_uses_xdg_fallback(self):
-        responses = [subprocess.CompletedProcess([], 0, ""), subprocess.CompletedProcess([], 0, "google-chrome.desktop\n")]
+        responses = [subprocess.CalledProcessError(1, "omarchy-cmd-default-browser"), subprocess.CompletedProcess([], 0, ""),
+                     subprocess.CompletedProcess([], 0, "google-chrome.desktop\n")]
         with patch.dict(os.environ, {"BROWSER": "some-other-browser"}), patch.object(browser.subprocess, "run", side_effect=responses) as run:
             self.assertEqual(browser.default_desktop(), "google-chrome.desktop")
         self.assertNotIn("BROWSER", run.call_args_list[0].kwargs["env"])
-        self.assertEqual(run.call_args_list[1].args[0], ("xdg-mime", "query", "default", "x-scheme-handler/https"))
+        self.assertEqual(run.call_args_list[1].args[0], ("xdg-settings", "get", "default-web-browser"))
+        self.assertEqual(run.call_args_list[2].args[0], ("xdg-mime", "query", "default", "x-scheme-handler/https"))
+
+    def test_omarchy_default_browser_command_has_priority(self):
+        # xdg-settings names Omarchy's link router on Omarchy; the Omarchy helper names the real browser.
+        responses = [subprocess.CompletedProcess([], 0, "google-chrome.desktop\n"), subprocess.CompletedProcess([], 0, "omarchy-browser.desktop\n")]
+        with patch.object(browser.subprocess, "run", side_effect=responses) as run:
+            self.assertEqual(browser.default_desktop(), "google-chrome.desktop")
+        self.assertEqual(run.call_count, 1)
+        self.assertTrue(run.call_args_list[0].args[0][0].endswith("omarchy-cmd-default-browser"))
+
+    def test_omarchy_browser_wrapper_desktop_is_skipped(self):
+        responses = [subprocess.CompletedProcess([], 0, "omarchy-browser.desktop\n"), subprocess.CompletedProcess([], 0, "omarchy-browser.desktop\n"),
+                     subprocess.CompletedProcess([], 0, "zen.desktop\n")]
+        with patch.object(browser.subprocess, "run", side_effect=responses):
+            self.assertEqual(browser.default_desktop(), "zen.desktop")
+        only_wrapper = [subprocess.CompletedProcess([], 0, "omarchy-browser.desktop\n")] * 3
+        with patch.object(browser.subprocess, "run", side_effect=only_wrapper), self.assertRaises(browser.SearchSettingError):
+            browser.default_desktop()
+
+    def test_omarchy_helper_found_outside_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            helper = Path(directory) / "bin" / "omarchy-cmd-default-browser"
+            helper.parent.mkdir()
+            helper.write_text("#!/bin/sh\necho brave-browser.desktop\n")
+            helper.chmod(0o755)
+            with patch.object(browser.shutil, "which", return_value=None), patch.dict(os.environ, {"OMARCHY_PATH": directory}):
+                self.assertEqual(browser.omarchy_command("omarchy-cmd-default-browser"), str(helper))
+
+    def test_every_omarchy_browser_is_recognised(self):
+        config = Path("/cfg")
+        chromium = {
+            ("chromium.desktop", "chromium"): "chromium",
+            ("google-chrome.desktop", "google-chrome-stable"): "google-chrome",
+            ("com.google.Chrome.desktop", "google-chrome-stable"): "google-chrome",
+            ("brave-browser.desktop", "brave"): "BraveSoftware/Brave-Browser",
+            ("brave-origin.desktop", "brave-origin"): "BraveSoftware/Brave-Origin",
+            ("microsoft-edge.desktop", "microsoft-edge-stable"): "microsoft-edge",
+            ("vivaldi-stable.desktop", "vivaldi-stable"): "vivaldi",
+        }
+        for (desktop, binary), directory in chromium.items():
+            identity = (desktop + " " + binary).lower()
+            self.assertEqual(browser.chromium_directory(identity, config), config / directory, desktop)
+        for desktop, binary in (("firefox.desktop", "firefox"), ("librewolf.desktop", "librewolf"), ("floorp.desktop", "floorp"),
+                                ("zen.desktop", "zen-bin"), ("app.zen_browser.zen.desktop", "flatpak"), ("zen-browser.desktop", "zen-browser")):
+            with patch.object(browser, "default_desktop", return_value=desktop), \
+                    patch.object(browser, "desktop_entry", return_value=("Native", ["/opt/x/" + binary, "%u"])):
+                engine = browser.resolve()
+            self.assertEqual(engine["mode"], "native", desktop)
+            self.assertTrue(browser.describe(engine)["ready"], desktop)
 
     def test_selected_chrome_profile_and_changed_engine(self):
         with tempfile.TemporaryDirectory() as directory:

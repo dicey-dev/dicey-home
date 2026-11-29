@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -31,18 +32,38 @@ def read_json(path):
         return {}
 
 
+# Omarchy's link router: it only hands URLs back to omarchy-launch-browser, so
+# it never names the real browser (or its search setting).
+WRAPPER_DESKTOPS = frozenset({"omarchy-browser.desktop"})
+
+
+def omarchy_command(name):
+    """An Omarchy helper from PATH, else from the Omarchy install (the shell may start with a bare PATH)."""
+    found = shutil.which(name)
+    if found:
+        return found
+    for root in (os.environ.get("OMARCHY_PATH"), str(Path.home() / ".local/share/omarchy"), "/usr/share/omarchy"):
+        candidate = Path(root) / "bin" / name if root else None
+        if candidate and candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return name
+
+
 def default_desktop():
+    """The real default browser's desktop id, resolved the way `omarchy launch browser` does."""
     env = dict(os.environ)
     env.pop("BROWSER", None)  # Match omarchy launch browser, not shell overrides.
-    for args in (("xdg-settings", "get", "default-web-browser"),
+    for args in ((omarchy_command("omarchy-cmd-default-browser"),),
+                 ("xdg-settings", "get", "default-web-browser"),
                  ("xdg-mime", "query", "default", "x-scheme-handler/https")):
         try:
             desktop = subprocess.run(args, env=env, capture_output=True, text=True,
                                      timeout=2, check=True).stdout.strip()
-            if desktop and Path(desktop).name == desktop:
-                return desktop
         except (OSError, subprocess.SubprocessError):
-            pass
+            continue
+        desktop = desktop.splitlines()[0].strip() if desktop else ""
+        if desktop and Path(desktop).name == desktop and desktop.endswith(".desktop") and desktop not in WRAPPER_DESKTOPS:
+            return desktop
     raise SearchSettingError("No default browser is configured")
 
 
@@ -64,6 +85,7 @@ def desktop_entry(desktop, home):
 def chromium_directory(identity, config):
     # Ordered to distinguish Chrome/Edge release channels and Brave from Chrome.
     for names, directory in (
+        (("brave-origin",), "BraveSoftware/Brave-Origin"),
         (("brave",), "BraveSoftware/Brave-Browser"),
         (("vivaldi-snapshot",), "vivaldi-snapshot"),
         (("vivaldi",), "vivaldi"),
@@ -72,7 +94,7 @@ def chromium_directory(identity, config):
         (("microsoft-edge", "msedge"), "microsoft-edge"),
         (("chrome-unstable",), "google-chrome-unstable"),
         (("chrome-beta",), "google-chrome-beta"),
-        (("google-chrome",), "google-chrome"),
+        (("google-chrome", "com.google.chrome"), "google-chrome"),
         (("chromium",), "chromium"),
     ):
         if any(name in identity for name in names):
@@ -128,12 +150,17 @@ def search_url(template, query):
     return url
 
 
+# Firefox-family browsers search natively (--search); matched on the desktop id
+# and the Exec binary name (Zen's native package runs /opt/zen-browser-bin/zen-bin).
+FIREFOX_FAMILY = ("firefox", "librewolf", "floorp", "zen-browser", "zen_browser", "zen.desktop", "zen-bin", "waterfox", "mullvad-browser")
+
+
 def resolve():
     home = Path.home()
     desktop = default_desktop()
     browser, arguments = desktop_entry(desktop, home)
     identity = (desktop + " " + (Path(arguments[0]).name if arguments else "")).lower()
-    if any(name in identity for name in ("firefox", "librewolf", "floorp", "zen-browser", "zen_browser", "zen.desktop")):
+    if any(name in identity for name in FIREFOX_FAMILY):
         return {"browser": browser, "name": "Browser default", "mode": "native", "desktop": desktop}
     config = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
     directory = chromium_directory(identity, config)

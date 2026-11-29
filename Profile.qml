@@ -50,7 +50,7 @@ Item {
       textFormat: Text.PlainText
       horizontalAlignment: Text.AlignRight
       elide: Text.ElideRight
-      color: Color.menu.text
+      color: Commons.Color.menu.text
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.bodySmall
       font.weight: Font.Medium
@@ -59,8 +59,8 @@ Item {
       width: parent.width
       text: "LOCAL SESSION"
       horizontalAlignment: Text.AlignRight
-      color: Color.menu.text
-      opacity: 0.5
+      color: Commons.Color.menu.text
+      opacity: 0.62
       font.family: Style.font.menuFamily
       font.pixelSize: Style.font.caption
     }
@@ -87,37 +87,43 @@ Item {
       font.weight: Font.DemiBold
     }
 
-    Item {
-      id: portraitMask
-      anchors.fill: portraitSurface
-      visible: false
-      layer.enabled: true
-      Rectangle { anchors.fill: parent; radius: width / 2; color: "white"; antialiasing: true }
-    }
+    // Same hardening as the Home album art: the portrait decodes at a fixed
+    // 128px cap (no DPI/size-bound re-decode) and the circular mask is a
+    // sibling MultiEffect, so no layer is torn down mid-layout when the
+    // picture loads or the avatar resizes.
     Item {
       id: portraitSurface
       anchors.fill: parent
       anchors.margins: Math.max(Style.spacing.hairline, Style.space(1))
       visible: profile.pictureReady
-      layer.enabled: true
-      layer.smooth: true
-      layer.effect: MultiEffect {
-        maskEnabled: true
-        maskSource: portraitMask
-        maskThresholdMin: 0.3
-        maskSpreadAtMin: 0.3
-      }
 
       Image {
         id: portrait
         anchors.fill: parent
+        visible: false
         source: profile.picturePath ? Util.fileUrl(profile.picturePath) + "?v=" + profile.pictureVersion : ""
-        sourceSize.width: width * Screen.devicePixelRatio
-        sourceSize.height: height * Screen.devicePixelRatio
+        sourceSize: Qt.size(128, 128)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false
         smooth: true
+        mipmap: true
+      }
+      Item {
+        id: portraitMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
+        Rectangle { anchors.fill: parent; radius: width / 2; color: "white"; antialiasing: true }
+      }
+      MultiEffect {
+        anchors.fill: parent
+        source: portrait
+        maskEnabled: true
+        maskSource: portraitMask
+        maskThresholdMin: 0.3
+        maskSpreadAtMin: 0.3
       }
     }
   }

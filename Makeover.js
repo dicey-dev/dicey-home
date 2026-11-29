@@ -8,6 +8,9 @@ function transform(source, searchUrl, helperUrl) {
       throw new Error("Unsupported Omarchy menu anchor: " + before.slice(0, 100))
     source = source.replace(before, after)
   }
+  function optional(before, after) {
+    if (source.indexOf(before) >= 0 && source.indexOf(before) === source.lastIndexOf(before)) source = source.replace(before, after)
+  }
   var pluginDirectory = searchUrl.slice(0, searchUrl.lastIndexOf("/"))
   var nativeInput = source.indexOf('            id: filterInput') >= 0
   var focusTarget = nativeInput ? "filterInput" : "keyCatcher"
@@ -227,6 +230,11 @@ function transform(source, searchUrl, helperUrl) {
     '      height: root.diceyFullscreenActive ? panel.height : Math.min(root.cardHeight, panel.height - Style.gapsOut - panel.effectiveCardTop)')
   replace('      radius: root.cornerRadius\n      anchors.horizontalCenter: parent.horizontalCenter',
     '      radius: root.diceyFullscreenActive ? 0 : root.cornerRadius\n      anchors.horizontalCenter: parent.horizontalCenter')
+  // Dicey Home paints its own backdrop (blurred wallpaper + veil, or matte),
+  // so the stock full-screen scrim would only double-darken behind it. This
+  // is cosmetic: an upstream change to the scrim skips it instead of failing.
+  optional('    Rectangle {\n      anchors.fill: parent\n      color: root.scrim\n    }',
+    '    Rectangle {\n      anchors.fill: parent\n      color: root.diceyFullscreenActive ? "transparent" : root.scrim\n    }')
   replace('    BorderSurface {\n      id: card', `    DiceyHome.Home {
       id: diceyHome
       x: 0; y: 0

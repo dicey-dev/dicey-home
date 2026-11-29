@@ -6,11 +6,115 @@ last released baseline; changes under Unreleased are not a new release.
 
 ## [Unreleased]
 
-- Work in progress: replace Workspace shortcuts with a notification hub and
-  unread/DND indicator on the Home bar icon. This still has rough edges and has
-  not been tagged or released.
-- Documentation: README screenshots, a marketplace `preview.png` and known
+Work in progress: the Home redesign is not tagged or released yet and may still
+have rough edges.
+
+- **Documentation.** README screenshots, a marketplace `preview.png` and known
   issues observed on newer Omarchy hosts.
+- **Layout.** Single-screen, zero-scroll Home with a slim clock/theme/glass
+  top bar. Unified search filters the app grid in place and shows an inline
+  calculator badge. The grid adapts to the screen (6×2 on laptops, 7×2 on
+  short ultrawides, 6×3 on tall desktops) and uses two-line labels. Icons,
+  cells, the focus ring and the session toggles get roomier on tall screens,
+  and the scrollbars are slim custom ones.
+- **Glass and themes.** A persisted Glass/Solid toggle. Glass blurs the
+  wallpaper behind the pane, overscanned and clipped so it covers every size
+  with no edge halo or stale cutoff after a resize, and the stock scrim no
+  longer double-darkens it. The wallpaper now decodes once at a fixed cached
+  size and probes changes with subsecond `stat` stamps while showing an opaque
+  fallback until the first decode finishes, eliminating the transparency-then-blur
+  flash on open and monitor switch. Light themes get a milkier veil, a white specular
+  edge, deeper dim captions and a darker green live dot. Solid stages sit in
+  recessed wells that read as sunken on both dark and light themes. Omarchy
+  themes can be switched from Home.
+- **04 / WORKSPACES.** The centre column's lower half is a live Hyprland
+  console fed by the new `workspaces.py` helper (socket2 events, 40 ms
+  debounce, validated actions; runs only while Home is open). One lane per
+  monitor draws every window at its real geometry (scrolling strips get edge
+  fades, `◂ n` / `n ▸` hidden-column badges and a strip rail with the visible
+  viewport), above per-monitor slot tabs with Dicey labels, `glyph + count`
+  meta, miniature previews and a `+` for the next free slot. Below: a window
+  inspector (Workspace / All, status chips, jump / float / scratch / close)
+  with a Float/Pin/Full/Group strip, and a specials panel (scratchpad,
+  minimized restore-to-origin, Send-to keycaps, workspace layout / move /
+  rename). Drag windows onto tabs, stages, keycaps or specials, and tabs onto
+  another monitor. Full keyboard model (Tab or Down enters, `Alt+1..0`
+  anywhere). Labels persist in `layout.json` (`workspaceLabels`, max 40).
+  Hardened after review: Esc cancels a drag until the button is released,
+  clipped tabs and wells never catch drops, focus-dependent actions (group,
+  layout, move to monitor) verify their target inside Hyprland, the watcher
+  exits fast even when IPC stalls, two monitors on a 1366×768 screen collapse
+  the other lane to a slim strip so the stage keeps 96 px with its window
+  toggles, tabs fit 16-character labels, Send-to keeps the next-free and
+  Scratch keycaps pinned, `MAX` and one-member groups display, and leaving the
+  minimized dock by any route drops its origin tag.
+  **Interaction model (live-testing round).** Selecting a workspace or window
+  never switches a monitor any more: each lane keeps a Home-only preview, and
+  only double-click, Enter, Space and the new **Switch ↗** (lane header and
+  workspace footer) / row **↗** change Hyprland. Live workspaces show an accent
+  underline, dot and **● LIVE**; previewed ones a sand border and **VIEWING**.
+  `Alt+1..0` previews instead of switching. **+ / N** create Home-only draft
+  workspaces that survive selecting another workspace, accept drops (the real
+  workspace is created on that monitor) and can be dismissed with ×. Dragging
+  within a workspace now swaps tiled windows (`swapWindows`, Hyprland 0.56
+  `hl.dsp.window.swap({ target, window })`) and moves floating ones to the drop
+  point (`repositionWindow`, clamped to the work area), also on previewed
+  workspaces, restoring the view afterwards. Tabs, keycaps, the All list and
+  snapshots sort by displayed number (1, 2, … 10). Cycling a previewed
+  workspace's layout puts the live workspace back.
+  **Live audit fixes (Round 2A).** Esc during a drag always cancels it first,
+  so its release can never drop, even with a close armed or a pan set. A layout
+  change restores the monitor's workspace and the focused window/monitor
+  afterwards — also when the toggle fails and when the change was on another
+  monitor — unless the user navigated meanwhile. Swaps and floating moves
+  restore the cursor before focus, so `follow_mouse` cannot steal it. Any
+  own-block workspace that vanishes while Home is open (emptied, or dropped
+  while another tab is viewed) stays as an empty draft tab. Draft labels stay
+  local until the draft becomes real, so a discarded draft leaves no label
+  behind. One display-number rule everywhere: the All list and snapshots sort
+  strictly by it across monitors, and a guest `21` reads `21` on its All
+  header, never `1`. Named workspaces with plain names switch by name
+  (double-click, Enter, Space and Switch ↗ agree). The web-search tile reads
+  `Search “query”` with an `Unduck · Chrome` caption and the counter names the
+  engine Enter uses. Draft tabs reserve room for their ×, lane headers drop
+  trailing monitor details whole, and the footer says `Alt+1–0 preview`.
+- **Web search fixed on Omarchy.** `browser_search.py` resolved the browser
+  with `xdg-settings`, which on Omarchy names the link router
+  `omarchy-browser.desktop`, so the engine read "Search setting unavailable"
+  and Enter did nothing. It now asks `omarchy-cmd-default-browser` first (as
+  `omarchy launch browser` does), never accepts the router entry, and also
+  recognises `com.google.Chrome.desktop`, Brave Origin and Zen's `zen-bin`.
+  `web-results.py` drops a leading `?` from the query.
+- **Currently Playing, relocated.** Now the top of the left column, above
+  Notifications, at one fixed height (232 px tall / 196 px compact) whether a
+  player is connected or not. A record sleeve (crash-safe masked cover, or a
+  placeholder) with a vinyl that spins only while playing and Home is open; an
+  idle well of hairline rings otherwise. Shuffle, previous, play/pause, next
+  and repeat are capability-gated (unsupported keys stay in place, dimmed),
+  plus seek, volume with the output's name (`audio.sinkName`), a player
+  switcher when several players exist, and click-to-raise on the cover/title.
+  New pane actions: `media:shuffle`, `media:loop`, `media:loop:none|track|playlist`.
+- **Focus & Session removed.** The focus timer, presets, Quiet / Wi-Fi /
+  Theme / Lock tiles and their `focus*` / `quiet` / `wifi` / `lock` actions
+  (now `unavailable`) are gone; `activity.py` no longer reports `quiet` or
+  `wifi`. Saved focus keys in `layout.json` are ignored and dropped on the
+  next save. Quiet/DND lives in the Notifications hub; the theme picker stays
+  in the top bar.
+- **Notifications.** A notification hub with an unread/DND indicator on the
+  Home bar icon replaces Workspace shortcuts. Notifications sit on recessed
+  cards with an inset accent/urgent rail and one compact
+  `app · LIVE/URGENT · time` row. An empty feed shows a framed bell (or DND)
+  badge, and `Overwhelmed?` shows its shortcut as a keycap.
+- **Hardware console.** `03 / HARDWARE` adds a CPU oscilloscope that
+  auto-scales and labels its real span (`71s` at 1.2s polling), plus GPU, load
+  average, a memory composition with a uniform `7.6 / 31.0 GiB` readout, and
+  I/O with storage in GiB. Top Processes publishes 25 rows with app icons and
+  takes keyboard focus (↑↓, PgUp/PgDn, ↵ or double-click opens btop).
+  Temperature unit and poll rate persist, and `activity.py` gains extended
+  read-only telemetry and `--interval`. The network, storage, CPU and
+  app-grid targets have hover states.
+- **Profile.** The avatar portrait decodes at a fixed size behind a separate
+  circular mask, the same crash hardening the album art got.
 
 ## [0.1.0] - 2026-11-04
 
