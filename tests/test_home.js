@@ -84,6 +84,9 @@ assert.equal(model.enterHint({...web, detail: 'Search setting unavailable · Ent
 assert.equal(model.tileTitle({kind: 'web-search', label: 'odd'}), 'odd');
 assert.equal(model.tileTitle({kind: 'app', label: 'Search the web for “x”'}), 'Search the web for “x”');
 assert.equal(model.tileCaption({kind: 'app', label: 'Firefox', detail: 'Web browser'}), '');
+// Same-named menu matches are told apart by their parent path.
+assert.equal(model.tileCaption({kind: 'menu', label: 'About', detail: 'Appearance › Branding'}), 'Appearance › Branding');
+assert.equal(model.tileCaption({kind: 'action', label: 'About', detail: ''}), '');
 assert.equal(model.enterHint({kind: 'app', label: 'Firefox'}), '↵ opens first');
 assert.equal(model.enterHint(null), '');
 
