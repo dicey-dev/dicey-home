@@ -230,15 +230,16 @@ FocusScope {
   // Compact × that removes an entry or a whole group from this list.
   component RemoveButton: HomePill {
     property string label
-    text: "×"
+    text: "󰅖"  // nf-md-close: the plain × glyph is too small to hit or read.
     fill: center.pillFill
     hairline: center.hairline
-    pillHeight: Style.space(19)
+    pillHeight: Style.space(21)
     pillRadius: Style.space(5)
     leftPadding: 0
     rightPadding: 0
-    implicitWidth: Style.space(22)
-    fontSize: Style.font.caption
+    implicitWidth: Style.space(26)
+    fontSize: Style.font.body
+    bold: false
     focusPolicy: Qt.NoFocus
     Accessible.name: label
   }
