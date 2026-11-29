@@ -42,8 +42,8 @@ replays toasts.
   groups arrive collapsed.
 - **Opening.** Enter or a double-click on an entry focuses where it came from
   and closes Home: an app's window (via `omarchy-hyprland-focus-app`, else its
-  desktop entry), a web app's window (else the web app), or a website in the
-  browser. Omarchy 4.5 has no per-entry API, so Home cannot press a
+  desktop entry), a web app's window (else its own desktop entry, so its exact URL), or a
+  website in the browser. Omarchy 4.5 has no per-entry API, so Home cannot press a
   notification's own buttons, and it never runs the commands Omarchy stores with
   an entry. If nothing matches, the card says so.
 - **Removing.** × removes an entry, or on a group header (open or collapsed)

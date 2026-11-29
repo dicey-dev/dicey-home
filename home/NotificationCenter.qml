@@ -207,9 +207,9 @@ FocusScope {
       var target = opener.target
       if (!target) return
       if (code === 0) { center.closeRequested(); return }
-      if (target.launch) { center.launchRequested(target.launch); return }
       var desktop = target.entry ? DesktopEntries.heuristicLookup(target.entry) : null
       if (desktop) { desktop.execute(); center.closeRequested(); return }
+      if (target.launch) { center.launchRequested(target.launch); return }
       center.notice = "No open window or app found for " + target.label + "."
     }
     onRunningChanged: if (running) openTimeout.restart()

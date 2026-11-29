@@ -67,9 +67,9 @@ own absolute image path (normalized, image extension only, no `/proc`, `/sys`,
 `/dev` or `/run`), loaded asynchronously by Qt's image reader.
 Opening an entry (Enter or double-click) runs only fixed argv, never a shell
 string and never the host's stored argv or actions: `omarchy-hyprland-focus-app`
-with the regex-escaped app name or web app hostname, then
-`omarchy-launch-webapp https://<host>/`, `uwsm-app -- xdg-open https://<host>/`
-for a hostname matching `[a-z0-9.-]`, or the app's desktop entry.
+with the regex-escaped app name or web app hostname, then the app's or web
+app's desktop entry, else `omarchy-launch-webapp https://<host>/` or
+`uwsm-app -- xdg-open https://<host>/` for a hostname matching `[a-z0-9.-]`.
 The shared singleton starts one shell-owned Python reader, not a notification
 daemon. The only host command is the public DND IPC (`isDnd`/`setDnd`). Removal
 state contains host keys and removal times only, no content. See [behavior and limitations](notifications.md).

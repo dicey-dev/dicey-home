@@ -44,7 +44,7 @@ assert.deepEqual([hot[0].summary, hot[0].body, hot[0].urgency, hot[0].live, hot[
 // Enter on an entry: a web app's window (else the web app), a website in the
 // browser, an app's window (else its desktop entry). Patterns are escaped.
 assert.deepEqual(model.openTarget({groupKind: 'webapp', group: 'webapp:web.whatsapp.com', groupLabel: 'WhatsApp'}),
-  {label: 'WhatsApp', focus: 'web\\.whatsapp\\.com', launch: ['omarchy-launch-webapp', 'https://web.whatsapp.com/'], entry: ''});
+  {label: 'WhatsApp', focus: 'web\\.whatsapp\\.com', launch: ['omarchy-launch-webapp', 'https://web.whatsapp.com/'], entry: 'WhatsApp'});
 assert.deepEqual(model.openTarget({groupKind: 'site', group: 'site:news.example.com', app: 'Firefox'}),
   {label: 'news.example.com', focus: '', launch: ['uwsm-app', '--', 'xdg-open', 'https://news.example.com/'], entry: ''});
 assert.deepEqual(model.openTarget({groupKind: 'app', group: 'app:signal', app: 'Signal'}), {label: 'Signal', focus: 'Signal', launch: null, entry: 'Signal'});

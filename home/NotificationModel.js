@@ -80,8 +80,9 @@ function items(arranged, expanded) {
   return out
 }
 // Where Enter on an entry goes, like the host's own click on a toast without
-// a sender action: a web app's window (else the web app), a website in the
-// browser, an app's window (else its desktop entry). Nothing runs the
+// a sender action: a web app's window (else its own desktop entry, which
+// keeps its exact URL), a website in the browser, an app's window (else its
+// desktop entry). Nothing runs the
 // notification's stored commands. `focus` is a pattern for
 // omarchy-hyprland-focus-app, which matches it as a regex.
 function escapeRegex(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") }
@@ -92,7 +93,8 @@ function openTarget(item) {
     var site = id.slice(id.indexOf(":") + 1)
     if (!/^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/.test(site)) return null
     var url = "https://" + site + "/"
-    if (kind === "webapp") return {label: String(item.groupLabel || site), focus: escapeRegex(site), launch: ["omarchy-launch-webapp", url], entry: ""}
+    var name = String(item.groupLabel || site)
+    if (kind === "webapp") return {label: name, focus: escapeRegex(site), launch: ["omarchy-launch-webapp", url], entry: name}
     return {label: site, focus: "", launch: ["uwsm-app", "--", "xdg-open", url], entry: ""}
   }
   var app = String(item.app || "").trim()
