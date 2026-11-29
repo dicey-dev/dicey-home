@@ -34,6 +34,11 @@ Item {
   // Hardware console preferences: temperature unit and sampling cadence.
   property string tempUnit: "C"
   property real pollInterval: 1.2
+  // The route of the last action run from Home. Its follow-up dmenu question
+  // (e.g. Remove › Theme asking which theme) opens inside Home, not compact.
+  property string handoffRoute: "root"
+  property real handoffAt: 0
+  readonly property int handoffWindow: 5000
   readonly property string layoutStateDirectory: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/dicey.home"
   readonly property string layoutStatePath: layoutStateDirectory + "/layout.json"
   readonly property var applicationApi: host.shell && host.shell.appLibrary ? host.shell.appLibrary : localApps.item
@@ -81,11 +86,7 @@ Item {
   function toggleHome() {
     if (!layoutReady) return "loading"
     if (menu && menu.opened && (menu.dmenuActive || menu.deleteConfirmOpen)) return "unavailable"
-    if (enhanced && menu && menu.opened && !menu.diceySearchActive) {
-      fullscreen = true
-      menu.openRoute("root")
-      return "home"
-    }
+    // Home renders every menu route, so switching keeps the current one.
     fullscreen = !fullscreen
     return fullscreen ? "home" : "normal"
   }
@@ -133,6 +134,10 @@ Item {
     layoutDirty = true; saveLayout()
     return "ok"
   }
+  function noteHandoff(route) {
+    handoffRoute = route || "root"
+    handoffAt = Date.now()
+  }
   function paneAction(action) { return enhanced && menu ? menu.diceyHomeAction(action) : "unavailable" }
 
   function mount(source) {
@@ -164,9 +169,16 @@ Item {
     // a first 'apps' or dmenu request is incorrectly resolved against 'root'.
     if (!pendingOpen || !layoutReady || !menu || !menu.rowsLoaded || !menu.defaultMenuItems.length || !applicationApi) return
     pendingOpen = false
-    var notifications = false
-    try { var payload = JSON.parse(pendingPayload); notifications = payload.view === "notifications" && !payload.mode } catch (error) {}
+    var notifications = false, picker = false
+    try {
+      var payload = JSON.parse(pendingPayload)
+      notifications = payload.view === "notifications" && !payload.mode
+      picker = payload.mode === "select" || payload.mode === "input"
+    } catch (error) {}
     if (notifications && enhanced) fullscreen = true
+    // Pickers from keybindings and scripts keep the compact card.
+    if (enhanced) menu.diceyHostDmenu = picker && fullscreen && handoffAt > 0 && Date.now() - handoffAt < handoffWindow
+    if (picker) handoffAt = 0
     menu.open(pendingPayload)
     if (notifications && enhanced) Qt.callLater(function() { host.paneAction("notifications:view") })
   }

@@ -97,6 +97,28 @@ function gridResults(rows, cap) {
   var items = (rows || []).filter(function(row) { return row && row.kind !== "calculator" })
   return {items: items.slice(0, cap), total: items.length}
 }
+// One page of 02: the grid never scrolls, so longer menus, All Apps and
+// hosted questions page with PgUp/PgDn (or by moving past the last row).
+function gridPage(rows, cap, page) {
+  var items = (rows || []).filter(function(row) { return row && row.kind !== "calculator" })
+  var size = Math.max(1, cap), pages = Math.max(1, Math.ceil(items.length / size))
+  var current = Math.max(0, Math.min(pages - 1, page || 0)), offset = current * size
+  return {items: items.slice(offset, offset + size), total: items.length, page: current, pages: pages, offset: offset}
+}
+// "10 commands", or "13–24 of 47 · PgUp/PgDn" when 02 is paged.
+function pageLabel(state, noun) {
+  if (!state) return ""
+  if (state.pages <= 1) return state.total + " " + noun
+  return (state.offset + 1) + "–" + (state.offset + state.items.length) + " of " + state.total + " · PgUp/PgDn"
+}
+// What Enter does on a focused (or first) row outside a search.
+function commandHint(row) {
+  if (!row) return ""
+  if (row.itemId === "apps" && row.kind !== "app") return "↵ opens all apps"
+  if (row.kind === "menu" || row.kind === "link") return "↵ opens " + row.label
+  if (row.kind === "app") return "↵ launches " + row.label
+  return "↵ runs " + row.label
+}
 // Web-search tiles keep the query readable in one short line ("Search “q”"
 // rather than "Search the web for “q”", which elides to "Search the web for
 // “t…" in a grid cell) and show the resolved engine as a muted caption.
@@ -148,5 +170,5 @@ if (typeof module !== "undefined") module.exports = {tileIds: tileIds, normalize
   spanLabel: spanLabel, scopeAxis: scopeAxis, ink: ink, nearest: nearest, tileTitle: tileTitle, tileCaption: tileCaption,
   searchEngine: searchEngine, enterHint: enterHint,
   temperature: temperature, thermalCells: thermalCells, segments: segments, loadShare: loadShare, peak: peak,
-  processList: processList, gridResults: gridResults, scopeMax: scopeMax, bytesPair: bytesPair,
+  processList: processList, gridResults: gridResults, gridPage: gridPage, pageLabel: pageLabel, commandHint: commandHint, scopeMax: scopeMax, bytesPair: bytesPair,
   tempUnit: tempUnit, pollInterval: pollInterval, gridShape: gridShape}

@@ -141,6 +141,19 @@ try:
     assert call("toggleFullscreen") == "unavailable"
     print("Compact selection dialogs retain their requested width and the saved preference.")
 
+    # Submenus render in Home; switching layouts keeps the current route.
+    command("omarchy-shell", "shell", "hide", "omarchy.menu")
+    nested = open_menu("install")
+    assert nested["layout"] == "home" and nested["width"] == nested["screenWidth"], nested
+    assert call("toggleFullscreen") == "normal"
+    kept = wait_for(lambda current: current.get("layout") == "normal")
+    assert kept["route"] == "install" and kept["width"] == normal_width, kept
+    assert call("toggleFullscreen") == "home"
+    kept = wait_for(lambda current: current.get("layout") == "home")
+    assert kept["route"] == "install", kept
+    wait_saved(kept)
+    print("Install opens inside Dicey Home, and Ctrl+Shift+F keeps the route in both layouts.")
+
     command("omarchy-shell", "shell", "hide", "omarchy.menu")
     command("omarchy", "restart", "shell")
     wait_shell()

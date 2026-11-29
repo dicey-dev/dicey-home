@@ -24,14 +24,31 @@ Colors, typography, spacing, and rounding follow the global theme.
 The four groups are **Notifications**, **The machine**, **In the flow**, and **Make
 space**. The notification feed replaces the old daily-tool Workspace shortcuts;
 applications remain available through search and **All apps**. **All apps** displays the stock
-application library as tiles. Search uses the original ranking, routes,
+application library as tiles.
+
+With an empty search, **02 / COMMANDS** shows the root options of Omarchy's
+menu as tiles (glyphs from the menu definitions; Apps previews four app icons
+and opens **02 / ALL APPS** instead of the stock dock). Every submenu renders in
+place with a breadcrumb (`02 / INSTALL › STYLE`); Backspace with an empty search
+or Esc goes back one level, and the cursor returns to the submenu you left. Search inside a submenu is scoped to it (the
+stock descendant search); web results and the calculator stay at the top level.
+Menus longer than the grid page with PgUp/PgDn or by moving past the last row.
+When an action run from Home asks a follow-up dmenu question within five
+seconds (Remove › Theme, Setup › Plugins, Update › Timezone, …) Launcher marks
+the request as hosted and 02 shows its options in three columns, with
+checkmarks and Apply for multi-select and the search field as the input for
+`mode: "input"`. Esc answers nothing to the script and reopens the menu the
+action came from. Pickers from keybindings or scripts keep the compact card.
+Delete on an app asks for uninstall confirmation inside 02 (Cancel first).
+Ctrl+Shift+F switches between Home and the compact palette at the current
+route. Search uses the original ranking, routes,
 calculator, and browser-default web search. The web-search tile reads
 `Search “<query>”` with the resolved engine and browser as a caption (for
 example `Unduck · Chrome`), and when it is the first match the counter names
 it (`1 match · ↵ Unduck · Google Chrome`). Enter in search opens the first
 match; Down enters the tile grid, arrows navigate spatially, and Enter opens a
-tile or focuses a widget's controls. Delete on an application result uses the
-stock uninstall confirmation. Tab reaches the Hardware console's Top Processes
+tile or focuses a widget's controls. Delete on an application result asks
+for uninstall confirmation inside 02. Tab reaches the Hardware console's Top Processes
 list: ↑↓ move the row cursor, Page Up/Down move a page, and Enter (or a
 double-click on a row) opens btop when it is installed.
 
