@@ -165,6 +165,15 @@ FocusScope {
   }
   function applyPendingFocus() {
     if (!pendingFocus || !active || !menu || menu.diceyControlPublishCount <= pendingFocusAfter) return
+    // The submenu you left may sit on a later page of its parent.
+    if (pendingFocus !== "first" && pendingFocus !== "last") {
+      var rows = results.filter(function(row) { return row && row.kind !== "calculator" })
+      for (var j = 0; j < rows.length; j++) if (rows[j].itemId === pendingFocus) {
+        var target0 = Math.floor(j / pageSize)
+        if (target0 !== gridState.page) { page = target0; Qt.callLater(applyPendingFocus); return }
+        break
+      }
+    }
     var values = visibleTiles().filter(function(tile) { return tile.rowIndex >= 0 }), target = null
     for (var i = 0; i < values.length && pendingFocus !== "first" && pendingFocus !== "last"; i++)
       if (values[i].resultId === pendingFocus) target = values[i]
@@ -728,10 +737,14 @@ FocusScope {
           selectByMouse: true
           background: null
           Keys.onPressed: function(event) {
-            if (event.key === Qt.Key_Down) { home.navigate(0, 1); event.accepted = true }
+            if (home.menu && home.menu.deleteConfirmOpen) home.handleKey(event)
+            else if (event.key === Qt.Key_Down) { home.navigate(0, 1); event.accepted = true }
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
               home.flushFilter()
-              if (home.picker && home.menu.mode === "input") home.menu.activateIndex(0, false)
+              if (home.picker && home.menu.mode === "input") {
+                if (home.controller && home.controller.noteHandoff) home.controller.noteHandoff(home.controller.handoffRoute)
+                home.menu.activateIndex(0, false)
+              }
               else if (home.calculator) home.activateResult(home.calculator.itemId)
               else if (home.resultsMode && home.gridState.items.length) home.activateItem(home.gridState.items[0])
               event.accepted = true
@@ -739,7 +752,7 @@ FocusScope {
             else if (event.key === Qt.Key_Backspace && search.text.length === 0 && (home.picker || home.route !== "root")) { home.goBack(); event.accepted = true }
             else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_F && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier))
               || event.key === Qt.Key_Tab || event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp
-              || (home.menu && home.menu.deleteConfirmOpen) || WorkspaceModel.globalKey(event)) home.handleKey(event)
+              || WorkspaceModel.globalKey(event)) home.handleKey(event)
           }
         }
         SmallPill {
@@ -875,7 +888,8 @@ FocusScope {
                 Component.onDestruction: home.unregisterTile(app)
                 onActiveFocusChanged: if (activeFocus) home.tileFocused(app)
                 Keys.onPressed: function(event) {
-                  if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { home.activateItem(app.modelData); event.accepted = true }
+                  if (home.menu && home.menu.deleteConfirmOpen) home.handleKey(event)
+                  else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { home.activateItem(app.modelData); event.accepted = true }
                 }
                 // Frosted hover pad: borderless at rest, a soft lifted plate under
                 // the pointer.

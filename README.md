@@ -30,7 +30,7 @@ Dicey checkout, installer, or synchronization service is required.
 | ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) | ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) |
 | **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in 02 instead of a separate card. Esc returns to the menu it came from. | **Search.** Typing turns 02 into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. |
 | ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) | ![Bar icon in three states: six unread with one urgent, all read, and do not disturb](docs/screenshots/bar-widget.png) |
-| **All apps.** The Apps tile (or the `apps` menu route) shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. | **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |
+| **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. | **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |
 
 Screenshots are rendered offscreen from this repository's QML with sample data:
 the notifications, user name, app list and process list are placeholders, and
