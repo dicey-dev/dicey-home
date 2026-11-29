@@ -1,0 +1,328 @@
+{
+ "_note": "Three outputs in reading order: DP-1 and portrait DP-2 on top, eDP-1 below; HDMI-A-2 mirrors DP-1 and is ignored; DP-2 matched by identity only; workspace 5 is a guest on DP-1.",
+ "monitors": [
+  {
+   "id": 4,
+   "name": "HDMI-A-2",
+   "description": "Mirror Projector",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 21,
+    "name": "21"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "DP-1"
+  },
+  {
+   "id": 2,
+   "name": "DP-2",
+   "description": "Dell U2720Q ABC",
+   "width": 3840,
+   "height": 2160,
+   "refreshRate": 60.0,
+   "x": 2560,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 21,
+    "name": "21"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 2,
+   "transform": 1,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 0,
+   "name": "eDP-1",
+   "description": "LG Display 0x0753",
+   "width": 2880,
+   "height": 1800,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 1440,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1.5,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 1,
+   "name": "DP-1",
+   "description": "BenQ GW2790Q XYZ",
+   "width": 2560,
+   "height": 1440,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 11,
+   "name": "11",
+   "monitor": "DP-1",
+   "monitorID": 1,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 5,
+   "name": "5",
+   "monitor": "DP-1",
+   "monitorID": 1,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 21,
+   "name": "21",
+   "monitor": "DP-2",
+   "monitorID": 2,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "eDP-1",
+   "monitorID": 0,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  }
+ ],
+ "clients": [
+  {
+   "address": "0xa1",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    2548,
+    1397
+   ],
+   "workspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "floating": false,
+   "monitor": 1,
+   "class": "code",
+   "title": "workspace.py",
+   "initialClass": "code",
+   "initialTitle": "workspace.py",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 0
+  },
+  {
+   "address": "0xa2",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    2548,
+    1397
+   ],
+   "workspace": {
+    "id": 5,
+    "name": "5"
+   },
+   "floating": false,
+   "monitor": 1,
+   "class": "slack",
+   "title": "general",
+   "initialClass": "slack",
+   "initialTitle": "general",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 2
+  },
+  {
+   "address": "0xa3",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    2566,
+    37
+   ],
+   "size": [
+    1068,
+    1877
+   ],
+   "workspace": {
+    "id": 21,
+    "name": "21"
+   },
+   "floating": false,
+   "monitor": 2,
+   "class": "obsidian",
+   "title": "Notes",
+   "initialClass": "obsidian",
+   "initialTitle": "Notes",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 1
+  }
+ ],
+ "activeworkspace": {
+  "id": 11,
+  "name": "11",
+  "monitor": "DP-1",
+  "monitorID": 1,
+  "windows": 1,
+  "hasfullscreen": false,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "dwindle"
+ },
+ "activewindow": {
+  "address": "0xa1",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   6,
+   37
+  ],
+  "size": [
+   2548,
+   1397
+  ],
+  "workspace": {
+   "id": 11,
+   "name": "11"
+  },
+  "floating": false,
+  "monitor": 1,
+  "class": "code",
+  "title": "workspace.py",
+  "initialClass": "code",
+  "initialTitle": "workspace.py",
+  "pid": 1000,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 0,
+  "fullscreenClient": 0,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 0
+ },
+ "version": {
+  "version": "0.56.2",
+  "tag": "v0.56.2",
+  "branch": "v0.56.2"
+ },
+ "monitorWorkspaces": "0\teDP-1\tLG Display 0x0753\n1\tDP-1\tBenQ GW2790Q XYZ\n2\t\tDell U2720Q ABC\n",
+ "layouts": {
+  "default": "o.workspace_mode({ default = \"scrolling\" })\n"
+ },
+ "lua": true,
+ "layoutToggle": true
+}

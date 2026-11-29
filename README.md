@@ -47,10 +47,11 @@ real session. Activity numbers are live readings from the capture machine.
   existing application/menu launcher, with the stock ranking, routes, menu
   actions, app uninstall and dmenu behavior intact.
 - **Dicey Home.** Press **Ctrl+Shift+F** inside the launcher to toggle a native
-  tile dashboard covering the entire display and bar, with real activity
-  monitoring, MPRIS media controls, output volume/mute, a focus timer, and
-  session actions. Layout and tile visibility are remembered across opens and
-  shell restarts.
+  dashboard covering the entire display and bar, with a live hardware monitor,
+  MPRIS media controls, output volume/mute, and a live Hyprland workspace
+  console (every monitor, workspace and window, with drag-and-drop and keyboard
+  control). Layout, glass mode, and workspace labels are remembered across opens
+  and shell restarts.
 - **Web search and calculator.** Web searches use the default browser's
   configured search engine, including custom URL engines such as Unduck.
   Preview results come only from that engine; providers without usable previews

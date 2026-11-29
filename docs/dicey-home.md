@@ -25,10 +25,15 @@ The four groups are **Notifications**, **The machine**, **In the flow**, and **M
 space**. The notification feed replaces the old daily-tool Workspace shortcuts;
 applications remain available through search and **All apps**. **All apps** displays the stock
 application library as tiles. Search uses the original ranking, routes,
-calculator, and browser-default web search. Enter in search opens the first
+calculator, and browser-default web search. The web-search tile reads
+`Search “<query>”` with the resolved engine and browser as a caption (for
+example `Unduck · Chrome`), and when it is the first match the counter names
+it (`1 match · ↵ Unduck · Google Chrome`). Enter in search opens the first
 match; Down enters the tile grid, arrows navigate spatially, and Enter opens a
 tile or focuses a widget's controls. Delete on an application result uses the
-stock uninstall confirmation.
+stock uninstall confirmation. Tab reaches the Hardware console's Top Processes
+list: ↑↓ move the row cursor, Page Up/Down move a page, and Enter (or a
+double-click on a row) opens btop when it is installed.
 
 Application tiles display their desktop-entry icons through the shared Omarchy
 icon resolver. Images
@@ -55,13 +60,156 @@ search/application results. Activating the activity tile opens real `btop` in
 the default terminal. Storage opens `ncdu` when installed, otherwise the default
 file manager. The tiles render lightweight metrics; they do not embed a PTY.
 
-Media uses native MPRIS metadata/artwork, play/pause, next/previous, source
-cycling, and seek. Controls honor the selected player's reported capabilities.
-Output volume/mute use Omarchy's physical-output resolver and `pactl`, including
-DSP routing; each action re-resolves the current sink. The focus timer is a real
-25-minute timer that continues while the launcher is closed, persists its
-deadline, and sends a completion notification. Quiet mode, Wi-Fi, appearance,
-and lock tiles use the existing Omarchy/NetworkManager operations.
+Currently Playing sits at the top of the left column above Notifications and
+keeps one height (232 px on screens at least 950 px tall, 196 px otherwise)
+whether or not a player is connected, so the feed below never moves. It uses
+native MPRIS metadata/artwork, shuffle, previous, play/pause, next, repeat
+(off → playlist → track), seek and player switching (a popup when more than one
+player exists). Controls honor the selected player's reported capabilities;
+unsupported ones stay in place at reduced opacity. Clicking the cover or title
+raises the player and closes Home. The vinyl spins only while Home is open and
+playback runs. Output volume/mute use Omarchy's physical-output resolver and
+`pactl`, including DSP routing; the row names the output (`audio.sinkName`,
+hidden on cards narrower than 300 px).
+
+### 04 / WORKSPACES
+
+The rest of the centre column, below the app grid, is a live map of Hyprland.
+`home/WorkspaceService.qml` runs `workspaces.py --watch` only while Home is
+open; it streams snapshots (monitors in reading order, Omarchy per-monitor
+blocks, per-workspace layout modes, specials and window geometry) and executes
+validated actions. Each monitor is a lane: header (name, logical size, layout
+chip, **THIS SCREEN** on Home's own monitor, a strip rail for scrolling
+layouts), a stage drawn to the monitor's aspect with every window at its real
+position (floating on top; `FULL` / `MAX` / pin / `⧉N` flags; Hyprland focus =
+solid accent border with an accent title bar and top cap, console selection =
+a double sand hairline ring, so the two read apart even on warm themes where
+the colours are close), and the workspace tabs (slot, Dicey label, mode glyph
++ window count, `+` for the next free slot). Tabs, Send-to keycaps, the
+inspector's **All** list and the helper's snapshot are always ordered by the
+displayed workspace number (`1, 2, 3 … 10`, never `1, 10, 2` or insertion
+order; ties by id, then monitor reading order, named workspaces last,
+alphabetically), so a slot created between two others appears between them.
+Every view shows the same number for a workspace: its slot when it is in the
+monitor's own block, its raw id when it is a guest from another block (a guest
+`21` reads `21` on its tab, its **All** header and the stage band, never `1`). A tab grows to fit its label (a
+16-character label never elides) and shows a miniature only when there is
+room beside the label; a row that cannot fit scrolls sideways, and a tab
+scrolled out of view is never a drop target. One monitor fills the console;
+two sit side by side or stacked when each stage keeps at least 96 px; three or
+more — and two on a compact screen such as 1366×768 — use focus mode: the
+selected lane gets the stage and the others collapse to a slim 30 px strip
+(monitor name + one-line tab chips, still clickable and still drop targets),
+so the stage keeps at least 96 px.
+
+Below the desk, the inspector lists the selected workspace's windows (or all of
+them) with status chips (`col 2/4`, `tiled`, `float`, `full`, `max`,
+`group 2/3`, `offscreen`, `clipped`) and per-row jump (and close Home), float,
+scratchpad and close (click twice) actions, plus a strip that toggles Float /
+Pin / Full / Group on the selected (or focused) window. The toggles are always
+shown; on narrow or short bands only the secondary text (class, pid) drops
+out. Group lights for any group Hyprland reports, including a one-member one.
+The specials panel always shows `special:scratchpad`, every other special
+workspace (`special:minimized` as **Minimized (dock)**, restoring to its
+origin tag or else the selected lane; leaving the dock by any route — restore,
+drag or send — drops Omarchy's `omarchy-minimized-from-*` tag), Send-to
+keycaps (existing slots scroll sideways; the next free slot and Scratch stay
+pinned) and workspace actions (layout, move to the next monitor, rename).
+
+#### Viewing vs live
+
+Selecting never switches a monitor. Each lane keeps a Home-only preview (the
+workspace its stage shows, initialised to the monitor's live workspace when
+Home opens); selecting a workspace or a window only changes that preview and
+the inspector. The monitor's **live** workspace has an accent underline and dot
+on its tab and a **● LIVE** chip in the lane header; a workspace you are only
+**viewing** has a sand border and a **VIEWING · SWITCH ↗** chip. Hyprland only
+changes on the explicit actions:
+
+| Gesture | Inside Home only | Changes Hyprland |
+| --- | --- | --- |
+| Tab | click, **←→**, **1–0**, **Alt+1–0** preview it | double-click, **Enter** (no window selected), lane **Switch ↗** or footer **Switch ↗**: switch the monitor and close Home; **Space**: switch and stay |
+| Window (tile, inspector row, special chip) | click selects it | double-click, **Enter**, row **↗**: focus it and close Home; **Space**: focus and stay; a docked (minimized) window restores instead |
+| Scrolling strip rail segment | click selects the column's window | — |
+
+**Alt+Shift+1–0** (anywhere) and **Shift+1–0** (in the console) send the
+selected window to that slot silently; the monitor keeps what it shows.
+Changing a previewed workspace's layout (**L**) briefly makes it active (the
+toggle script acts on the active workspace) and then puts the live workspace
+back, and focus returns to the window (or monitor) that had it — also when the
+layout change is on another monitor, and also when the toggle fails. The
+restoration only runs while the monitor still shows the workspace it switched
+to, so navigating in the meantime is never undone. Named workspaces switch like
+numbered ones when their name is plain (letters, digits, `.`, `_`, `-`); a
+named workspace with any other name is preview-only, consistently for
+double-click, **Enter**, **Space** and **Switch ↗**.
+
+#### New (draft) workspaces
+
+**+** (or **N**) reserves the lowest free slot of the lane — real and draft
+workspaces both count, so all ten slots in use reports an error — as a
+Home-only **draft**: an empty tab in its numeric place, previewed on the stage
+(`Empty workspace · drag a window here or press Shift+<slot>`), listed in the
+Send-to keycaps, and a drop target like any workspace. Hyprland is not touched,
+so selecting another workspace to pick up a window never destroys it. Moving a
+window onto the draft (drag onto its tab, stage or keycap, or **Shift+slot**)
+creates the real workspace on that monitor with the window in it, and the draft
+gives way to it on the next snapshot. A draft's label (**R**) stays with the
+draft until it becomes real (then it is saved); a draft tab's **×** discards it
+with its label, and unused drafts are dropped when Home closes. If any
+workspace of a monitor's own block disappears from Hyprland while Home is open —
+emptied by closing or moving its last window, or dropped while another tab is
+viewed — it stays as an empty draft tab (workspaces moved to another monitor
+from Home excepted).
+**1–0** on a free slot also opens a draft there.
+
+#### Drag and drop
+
+Drag any window (stage tile, inspector row, special chip) onto a tab, stage,
+keycap or special well of another workspace to move it there silently; drag a
+tab onto another lane to move the workspace. Within the same workspace:
+
+- a **tiled** (dwindle or scrolling) window dropped on another tiled window's
+  tile or inspector row swaps places with it (the target washes sand and reads
+  **⇄ SWAP**) via `swapWindows`;
+- a **floating** window dropped anywhere on its own stage moves there (keeping
+  the point it was grabbed at; from a row it centres on the drop point),
+  clamped to the monitor's work area, via `repositionWindow`;
+- a tiled window over its own empty stage is not a drop target.
+
+Both work on a workspace that is only being previewed: Hyprland 0.56's
+`hl.dsp.window.swap({ target, window })` names both windows, and the floating
+move is relative to the live position read in the same `hyprctl eval`. Each runs
+in one atomic eval that afterwards restores the monitor's shown workspace, then
+the cursor, then the focused window (or monitor) if a dispatcher moved them —
+focus last, because warping the cursor under `follow_mouse` can refocus
+whatever is under the pointer.
+
+Mouse otherwise: wheel over a scrolling stage pans the preview. Keyboard:
+**Tab** (or **Down** from the app grid) enters the console, **Shift+Tab** /
+**Up** leaves; **←→** and **1–0** preview, **↑↓** windows, **Enter** switch /
+jump and close, **Space** switch / jump and stay, **Shift+1–0** send silently,
+**T** float, **F** fullscreen, **P** pin, **G** group, **S** scratchpad, **L** /
+**Shift+L** layout, **N** new draft, **R** / **F2** rename, **W** scope,
+**Delete** twice closes, **[ ]** pan, Esc unwinds (a drag first — Esc during a
+drag always cancels it until the button is released, even with a close armed
+or a pan set, so the release never drops; then rename, armed close, pan; the
+click after a drag never fires).
+**Alt+1–0** (preview) / **Alt+Shift+1–0** (send) work anywhere in Home,
+whatever has focus, except while a tab label is being renamed (then they are
+ignored). Other printable keys jump to search.
+
+Actions that act on "the active" window or workspace (group toggle, layout
+switch, moving a workspace to another monitor) first confirm, inside Hyprland,
+that focus really landed on the requested target, and fail as `stale`
+otherwise. A moved workspace's new id is read from the destination monitor
+itself before its Dicey label migrates. The watcher's IPC reads are cancellable
+and it owns its action subprocesses, so closing Home stops it in well under a
+second even if Hyprland stalls.
+
+`DICEY_WORKSPACES_FIXTURE=/path/to/fixture.json` (see `tests/fixtures/hypr/`)
+makes the console read a fixture instead of Hyprland; actions then run as dry
+runs.
 
 **Edit tiles** exposes hide/show controls; **Restore tiles** restores the default
 set. Layout and hidden tiles are saved immediately and survive opens, shell
@@ -73,12 +221,21 @@ the home tiles, or closes the launcher. Ctrl+Shift+F changes the saved layout.
 
 The preference is stored outside the plugin at
 `~/.local/state/omarchy/dicey.home/layout.json` (or under `$XDG_STATE_HOME`
-when set). For automation:
+when set), together with the Glass/Solid choice, the Dicey workspace labels
+(`workspaceLabels`, keyed by workspace id) and the Hardware console's
+temperature unit (`°C`/`°F`) and poll rate (1.2s/2.5s). Keys from the retired
+Focus timer are ignored and dropped on the next save.
+For automation:
 
 ```bash
 omarchy-shell shell call dicey.home toggleHome ''
 omarchy-shell shell call dicey.home toggleTile 'network'
-omarchy-shell shell call dicey.home focusControl 'toggle'
+omarchy-shell shell call dicey.home paneAction 'ws:label:12:research'
+omarchy-shell shell call dicey.home paneAction 'ws:{"op":"setLayout","id":12,"mode":"scrolling"}'
+omarchy-shell shell call dicey.home paneAction 'media:shuffle'
+omarchy-shell shell call dicey.home toggleGlass ''
+omarchy-shell shell call dicey.home setTempUnit 'F'
+omarchy-shell shell call dicey.home setPollInterval '2.5'
 ```
 
 `toggleFullscreen` remains a compatibility alias. The implementation plan and
@@ -135,15 +292,20 @@ engine's configured URL, and use `omarchy launch browser`. Result links also ope
 in the current global default browser. Network previews do not launch a browser.
 Late results cannot change the currently selected app/action.
 
-Browser detection follows Omarchy: `xdg-settings get default-web-browser` with
-`BROWSER` unset, then the HTTPS `xdg-mime` association. Chrome, Chromium, Brave,
-Vivaldi, and Edge use their last-used profile's saved search preferences, with a
+Browser detection follows Omarchy: `omarchy-cmd-default-browser` first (the
+same helper `omarchy launch browser` uses; found on `PATH` or under
+`$OMARCHY_PATH`/`/usr/share/omarchy`), then `xdg-settings get
+default-web-browser` with `BROWSER` unset, then the HTTPS `xdg-mime`
+association. Omarchy's link router `omarchy-browser.desktop` is never taken as
+the browser (on Omarchy `xdg-settings` names it, which used to report "Search
+setting unavailable"). Chrome (including `com.google.Chrome.desktop`), Chromium,
+Brave, Brave Origin, Vivaldi, and Edge use their last-used profile's saved search preferences, with a
 read-only Web Data database lookup when needed. No history, cookies, or browser
 settings are modified. The selected engine is refreshed each time the launcher
 opens; changing the browser or engine invalidates the corresponding cache key.
 Custom URL engines such as Unduck and their bang syntax are preserved.
 
-Firefox, LibreWolf, Floorp, and Zen delegate searches to their native `--search`
+Firefox, LibreWolf, Floorp, and Zen (`zen.desktop`, `app.zen_browser.zen.desktop`) delegate searches to their native `--search`
 command, so the browser itself selects its configured engine. These browsers
 do not fetch launcher previews. Chromium-family engines use best-effort HTML
 previews; Bing RSS is used only when Bing is the configured engine. Engines
@@ -244,8 +406,18 @@ python3 -B tests/verify_home.py
 ```
 
 The live check requires `wtype`, `python-dbus`, and `python-gobject`, restarts the
-shell once, and restores layout/tile choices. It does not change real playback,
-audio settings, Wi-Fi, notification mode, or session locking.
+shell once, and restores layout/tile choices and workspace labels. It does not
+change real playback, audio settings, Wi-Fi, notification mode, session locking,
+windows or workspaces.
+
+Workspace actions are checked live with disposable GTK windows
+(`tests/hypr_window_fixture.py`, class `dicey.ws.fixture`) on free slots only;
+everything it touches (layout files, labels, visible workspaces, focus) is
+restored afterwards:
+
+```bash
+python3 -B tests/verify_workspaces.py
+```
 
 For input latency, batched publications, virtualized delegate counts, and full
 screen geometry on an idle desktop:

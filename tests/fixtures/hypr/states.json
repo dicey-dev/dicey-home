@@ -1,0 +1,372 @@
+{
+ "_note": "Window states: floating+pinned, fullscreen, maximized, a three-window group (two hidden), a one-member group, an unmapped client, an invalid address and control characters in a title.",
+ "monitors": [
+  {
+   "id": 0,
+   "name": "eDP-1",
+   "description": "LG Display 0x0753",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "eDP-1",
+   "monitorID": 0,
+   "windows": 6,
+   "hasfullscreen": true,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  }
+ ],
+ "clients": [
+  {
+   "address": "0xe1",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    1500,
+    800
+   ],
+   "size": [
+    400,
+    225
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": true,
+   "monitor": 0,
+   "class": "mpv",
+   "title": "pip",
+   "initialClass": "mpv",
+   "initialTitle": "pip",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": true,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 3
+  },
+  {
+   "address": "0xe2",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "game",
+   "title": "Fullscreen game",
+   "initialClass": "game",
+   "initialTitle": "Fullscreen game",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 2,
+   "fullscreenClient": 2,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 0
+  },
+  {
+   "address": "0xe3",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    1908,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "zen",
+   "title": "Maximized browser",
+   "initialClass": "zen",
+   "initialTitle": "Maximized browser",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 1,
+   "fullscreenClient": 1,
+   "grouped": ["0xe3"],
+   "tags": [],
+   "focusHistoryID": 1
+  },
+  {
+   "address": "0xe4",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    950,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "foot",
+   "title": "group one",
+   "initialClass": "foot",
+   "initialTitle": "group one",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [
+    "0xe4",
+    "0xe5",
+    "0xe6"
+   ],
+   "tags": [],
+   "focusHistoryID": 2
+  },
+  {
+   "address": "0xe5",
+   "mapped": true,
+   "hidden": true,
+   "visible": false,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    950,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "foot",
+   "title": "group two",
+   "initialClass": "foot",
+   "initialTitle": "group two",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [
+    "0xe4",
+    "0xe5",
+    "0xe6"
+   ],
+   "tags": [],
+   "focusHistoryID": 4
+  },
+  {
+   "address": "0xe6",
+   "mapped": true,
+   "hidden": true,
+   "visible": false,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    950,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "foot",
+   "title": "group three‮\u0007",
+   "initialClass": "foot",
+   "initialTitle": "group three‮\u0007",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [
+    "0xe4",
+    "0xe5",
+    "0xe6"
+   ],
+   "tags": [],
+   "focusHistoryID": 5
+  },
+  {
+   "address": "0xe7",
+   "mapped": false,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    10,
+    10
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "ghost",
+   "title": "unmapped",
+   "initialClass": "ghost",
+   "initialTitle": "unmapped",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 5
+  },
+  {
+   "address": "0xZZ",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    10,
+    10
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "bad",
+   "title": "bad address",
+   "initialClass": "bad",
+   "initialTitle": "bad address",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 5
+  }
+ ],
+ "activeworkspace": {
+  "id": 1,
+  "name": "1",
+  "monitor": "eDP-1",
+  "monitorID": 0,
+  "windows": 6,
+  "hasfullscreen": true,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "dwindle"
+ },
+ "activewindow": {
+  "address": "0xe2",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   0,
+   0
+  ],
+  "size": [
+   1920,
+   1080
+  ],
+  "workspace": {
+   "id": 1,
+   "name": "1"
+  },
+  "floating": false,
+  "monitor": 0,
+  "class": "game",
+  "title": "Fullscreen game",
+  "initialClass": "game",
+  "initialTitle": "Fullscreen game",
+  "pid": 1000,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 2,
+  "fullscreenClient": 2,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 0
+ },
+ "version": {
+  "version": "0.56.2",
+  "tag": "v0.56.2",
+  "branch": "v0.56.2"
+ },
+ "monitorWorkspaces": "0\teDP-1\tLG Display 0x0753\n",
+ "layouts": {},
+ "lua": true,
+ "layoutToggle": true
+}

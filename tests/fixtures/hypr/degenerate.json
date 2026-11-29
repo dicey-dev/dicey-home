@@ -1,0 +1,178 @@
+{
+ "_note": "Hostile/odd input: zero scale, missing fields, a named workspace, bool ids, garbage state lines, a broken layout file and non-object entries. Must still normalize.",
+ "monitors": [
+  {
+   "id": 0,
+   "name": "eDP-1",
+   "description": "",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    1
+   ],
+   "scale": 0,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "name": "",
+   "width": 10
+  },
+  "junk"
+ ],
+ "workspaces": [
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "eDP-1",
+   "monitorID": 0,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": -1337,
+   "name": "name:music",
+   "monitor": "eDP-1",
+   "monitorID": 0,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "bogus"
+  },
+  {
+   "id": true,
+   "name": "bool"
+  },
+  {
+   "id": 0,
+   "name": "0",
+   "monitor": "eDP-1",
+   "monitorID": 0,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  "junk"
+ ],
+ "clients": [
+  {
+   "address": "0x1",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    100,
+    100
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "ok",
+   "title": "ok",
+   "initialClass": "ok",
+   "initialTitle": "ok",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 5
+  },
+  {
+   "address": "0x2",
+   "workspace": "x",
+   "at": "bad",
+   "size": [
+    1
+   ]
+  },
+  "not-an-object",
+  {
+   "address": 7
+  }
+ ],
+ "activeworkspace": {
+  "id": 1,
+  "name": "1",
+  "monitor": "eDP-1",
+  "monitorID": 0,
+  "windows": 1,
+  "hasfullscreen": false,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "dwindle"
+ },
+ "activewindow": {
+  "address": "0x1",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   0,
+   0
+  ],
+  "size": [
+   100,
+   100
+  ],
+  "workspace": {
+   "id": 1,
+   "name": "1"
+  },
+  "floating": false,
+  "monitor": 0,
+  "class": "ok",
+  "title": "ok",
+  "initialClass": "ok",
+  "initialTitle": "ok",
+  "pid": 1000,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 0,
+  "fullscreenClient": 0,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 5
+ },
+ "version": {},
+ "monitorWorkspaces": "garbage\nx\tY\tZ\n\n",
+ "layouts": {
+  "1": "mode = 'tiling'",
+  "default": "o.workspace_mode({ default = \"spiral\" })"
+ },
+ "lua": true,
+ "layoutToggle": true
+}

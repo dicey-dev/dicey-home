@@ -1,0 +1,330 @@
+{
+ "_note": "A 2560x1080 scrolling workspace: five columns, one offscreen left, one clipped left, a two-window column, one clipped right, one offscreen right; plus a floating window.",
+ "monitors": [
+  {
+   "id": 0,
+   "name": "HDMI-A-1",
+   "description": "Acer Technologies XZ306C X 2525003393V01",
+   "width": 2560,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "HDMI-A-1",
+   "monitorID": 0,
+   "windows": 7,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "scrolling"
+  }
+ ],
+ "clients": [
+  {
+   "address": "0xc1",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    -1800,
+    37
+   ],
+   "size": [
+    1200,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "a",
+   "title": "far left",
+   "initialClass": "a",
+   "initialTitle": "far left",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 6
+  },
+  {
+   "address": "0xc2",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    -600,
+    37
+   ],
+   "size": [
+    1200,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "b",
+   "title": "left clipped",
+   "initialClass": "b",
+   "initialTitle": "left clipped",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 5
+  },
+  {
+   "address": "0xc3",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    610,
+    37
+   ],
+   "size": [
+    1200,
+    514
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "c",
+   "title": "top",
+   "initialClass": "c",
+   "initialTitle": "top",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 0
+  },
+  {
+   "address": "0xc4",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    610,
+    557
+   ],
+   "size": [
+    1200,
+    517
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "c",
+   "title": "bottom",
+   "initialClass": "c",
+   "initialTitle": "bottom",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 1
+  },
+  {
+   "address": "0xc5",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    1820,
+    37
+   ],
+   "size": [
+    1200,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "d",
+   "title": "right clipped",
+   "initialClass": "d",
+   "initialTitle": "right clipped",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 2
+  },
+  {
+   "address": "0xc6",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    3030,
+    37
+   ],
+   "size": [
+    1200,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "e",
+   "title": "far right",
+   "initialClass": "e",
+   "initialTitle": "far right",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 3
+  },
+  {
+   "address": "0xc7",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    900,
+    300
+   ],
+   "size": [
+    400,
+    300
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": true,
+   "monitor": 0,
+   "class": "f",
+   "title": "floating calc",
+   "initialClass": "f",
+   "initialTitle": "floating calc",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 4
+  }
+ ],
+ "activeworkspace": {
+  "id": 1,
+  "name": "1",
+  "monitor": "HDMI-A-1",
+  "monitorID": 0,
+  "windows": 7,
+  "hasfullscreen": false,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "scrolling"
+ },
+ "activewindow": {
+  "address": "0xc3",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   610,
+   37
+  ],
+  "size": [
+   1200,
+   514
+  ],
+  "workspace": {
+   "id": 1,
+   "name": "1"
+  },
+  "floating": false,
+  "monitor": 0,
+  "class": "c",
+  "title": "top",
+  "initialClass": "c",
+  "initialTitle": "top",
+  "pid": 1000,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 0,
+  "fullscreenClient": 0,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 0
+ },
+ "version": {
+  "version": "0.56.2",
+  "tag": "v0.56.2",
+  "branch": "v0.56.2"
+ },
+ "monitorWorkspaces": "0\tHDMI-A-1\tAcer Technologies XZ306C X 2525003393V01\n",
+ "layouts": {
+  "default": "o.workspace_mode({ default = \"scrolling\" })\n"
+ },
+ "lua": true,
+ "layoutToggle": true
+}

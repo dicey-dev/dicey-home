@@ -1,7 +1,14 @@
 singleton NotificationStore 1.0 NotificationStore.qml
 Home Home.qml
+HardwareConsole HardwareConsole.qml
 HomeButton HomeButton.qml
+HomePill HomePill.qml
+HomeScrollBar HomeScrollBar.qml
 HomeServices HomeServices.qml
 HomeSlider HomeSlider.qml
 HomeTile HomeTile.qml
+MediaCard MediaCard.qml
 NotificationCenter NotificationCenter.qml
+WorkspaceConsole WorkspaceConsole.qml
+WorkspaceLane WorkspaceLane.qml
+WorkspaceService WorkspaceService.qml

@@ -1,4 +1,11 @@
-"""Silent, test-only MPRIS player. It produces no audio and controls no real app."""
+"""Silent, test-only MPRIS player. It produces no audio and controls no real app.
+
+Shuffle and LoopStatus are writable so Home's shuffle / repeat controls can be
+round-tripped. DICEY_MPRIS_ART (a file:// URL) adds cover art for screenshots;
+DICEY_MPRIS_PLAYING=1 starts in the Playing state.
+"""
+import os
+
 import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
@@ -15,23 +22,29 @@ class Fixture(dbus.service.Object):
     def __init__(self, bus):
         self.name = dbus.service.BusName("org.mpris.MediaPlayer2.dicey_control_test", bus, do_not_queue=True)
         super().__init__(bus, "/org/mpris/MediaPlayer2")
-        self.playing = False
+        self.playing = os.environ.get("DICEY_MPRIS_PLAYING") == "1"
         self.track = 1
         self.position = 0
-        self.calls = {"playPause": 0, "next": 0, "previous": 0, "seek": 0}
+        self.shuffle = False
+        self.loop = "None"
+        self.calls = {"playPause": 0, "next": 0, "previous": 0, "seek": 0, "shuffle": 0, "loop": 0, "raise": 0}
 
     def properties(self, interface):
         if interface == ROOT:
-            return {"Identity": "Dicey Home test player", "DesktopEntry": "dicey_control_test", "CanRaise": False,
+            return {"Identity": "Dicey Home test player", "DesktopEntry": "dicey_control_test", "CanRaise": True,
                     "CanQuit": False, "HasTrackList": False, "SupportedUriSchemes": dbus.Array([], signature="s"),
                     "SupportedMimeTypes": dbus.Array([], signature="s")}
-        return {"PlaybackStatus": "Playing" if self.playing else "Paused", "LoopStatus": "None", "Rate": 1.0,
-                "Shuffle": False, "Volume": 1.0, "Position": dbus.Int64(self.position), "MinimumRate": 1.0,
+        metadata = {"mpris:trackid": dbus.ObjectPath("/track/one"), "mpris:length": dbus.Int64(180000000),
+                    "xesam:title": f"Dicey Home test track {self.track}", "xesam:album": "Silent Sessions",
+                    "xesam:trackNumber": dbus.Int32(self.track),
+                    "xesam:artist": dbus.Array(["Silent fixture"], signature="s")}
+        if os.environ.get("DICEY_MPRIS_ART", "").startswith("file://"):
+            metadata["mpris:artUrl"] = os.environ["DICEY_MPRIS_ART"]
+        return {"PlaybackStatus": "Playing" if self.playing else "Paused", "LoopStatus": self.loop, "Rate": 1.0,
+                "Shuffle": self.shuffle, "Volume": 1.0, "Position": dbus.Int64(self.position), "MinimumRate": 1.0,
                 "MaximumRate": 1.0, "CanGoNext": True, "CanGoPrevious": True, "CanPlay": True, "CanPause": True,
                 "CanSeek": True, "CanControl": True,
-                "Metadata": dbus.Dictionary({"mpris:trackid": dbus.ObjectPath("/track/one"), "mpris:length": dbus.Int64(180000000),
-                                             "xesam:title": f"Dicey Home test track {self.track}",
-                                             "xesam:artist": dbus.Array(["Silent fixture"], signature="s")}, signature="sv")}
+                "Metadata": dbus.Dictionary(metadata, signature="sv")}
 
     @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
@@ -43,7 +56,20 @@ class Fixture(dbus.service.Object):
 
     @dbus.service.method(PROPS, in_signature="ssv")
     def Set(self, interface, name, value):
-        pass
+        if interface != PLAYER:
+            return
+        if name == "Shuffle":
+            self.calls["shuffle"] += 1
+            self.shuffle = bool(value)
+            self.PropertiesChanged(PLAYER, {"Shuffle": dbus.Boolean(self.shuffle)}, [])
+        elif name == "LoopStatus" and str(value) in ("None", "Track", "Playlist"):
+            self.calls["loop"] += 1
+            self.loop = str(value)
+            self.PropertiesChanged(PLAYER, {"LoopStatus": self.loop}, [])
+
+    @dbus.service.method(ROOT)
+    def Raise(self):
+        self.calls["raise"] += 1
 
     @dbus.service.signal(PROPS, signature="sa{sv}as")
     def PropertiesChanged(self, interface, changes, invalidated):

@@ -1,0 +1,340 @@
+{
+ "_note": "Four 1920x1080 outputs in a 2x2 grid listed out of order; DP-3 is not in the state file and its inferred block 3 (workspace 31) is taken by DP-4, so it gets the lowest block no monitor in the file owns (2); 31 is then a guest.",
+ "monitors": [
+  {
+   "id": 3,
+   "name": "DP-4",
+   "description": "Mon D",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 1920,
+   "y": 1080,
+   "activeWorkspace": {
+    "id": 41,
+    "name": "41"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 2,
+   "name": "DP-3",
+   "description": "Mon C",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 1080,
+   "activeWorkspace": {
+    "id": 31,
+    "name": "31"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 1,
+   "name": "DP-2",
+   "description": "Mon B",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 1920,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": false,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  },
+  {
+   "id": 0,
+   "name": "DP-1",
+   "description": "Mon A",
+   "width": 1920,
+   "height": 1080,
+   "refreshRate": 60.0,
+   "x": 0,
+   "y": 0,
+   "activeWorkspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "specialWorkspace": {
+    "id": 0,
+    "name": ""
+   },
+   "reserved": [
+    0,
+    31,
+    0,
+    0
+   ],
+   "scale": 1,
+   "transform": 0,
+   "focused": true,
+   "dpmsStatus": true,
+   "disabled": false,
+   "mirrorOf": "none"
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 1,
+   "name": "1",
+   "monitor": "DP-1",
+   "monitorID": 0,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 11,
+   "name": "11",
+   "monitor": "DP-2",
+   "monitorID": 1,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 31,
+   "name": "31",
+   "monitor": "DP-3",
+   "monitorID": 2,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 41,
+   "name": "41",
+   "monitor": "DP-4",
+   "monitorID": 3,
+   "windows": 1,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  },
+  {
+   "id": 2,
+   "name": "2",
+   "monitor": "DP-1",
+   "monitorID": 0,
+   "windows": 0,
+   "hasfullscreen": false,
+   "lastwindow": "0x0",
+   "lastwindowtitle": "",
+   "ispersistent": false,
+   "tiledLayout": "dwindle"
+  }
+ ],
+ "clients": [
+  {
+   "address": "0xd1",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    6,
+    37
+   ],
+   "size": [
+    1908,
+    1037
+   ],
+   "workspace": {
+    "id": 1,
+    "name": "1"
+   },
+   "floating": false,
+   "monitor": 0,
+   "class": "a",
+   "title": "A",
+   "initialClass": "a",
+   "initialTitle": "A",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 0
+  },
+  {
+   "address": "0xd2",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    1926,
+    37
+   ],
+   "size": [
+    1908,
+    1037
+   ],
+   "workspace": {
+    "id": 11,
+    "name": "11"
+   },
+   "floating": false,
+   "monitor": 1,
+   "class": "b",
+   "title": "B",
+   "initialClass": "b",
+   "initialTitle": "B",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 5
+  },
+  {
+   "address": "0xd3",
+   "mapped": true,
+   "hidden": false,
+   "visible": true,
+   "at": [
+    1926,
+    1117
+   ],
+   "size": [
+    1908,
+    1037
+   ],
+   "workspace": {
+    "id": 41,
+    "name": "41"
+   },
+   "floating": false,
+   "monitor": 3,
+   "class": "d",
+   "title": "D",
+   "initialClass": "d",
+   "initialTitle": "D",
+   "pid": 1000,
+   "xwayland": false,
+   "pinned": false,
+   "fullscreen": 0,
+   "fullscreenClient": 0,
+   "grouped": [],
+   "tags": [],
+   "focusHistoryID": 5
+  }
+ ],
+ "activeworkspace": {
+  "id": 1,
+  "name": "1",
+  "monitor": "DP-1",
+  "monitorID": 0,
+  "windows": 1,
+  "hasfullscreen": false,
+  "lastwindow": "0x0",
+  "lastwindowtitle": "",
+  "ispersistent": false,
+  "tiledLayout": "dwindle"
+ },
+ "activewindow": {
+  "address": "0xd1",
+  "mapped": true,
+  "hidden": false,
+  "visible": true,
+  "at": [
+   6,
+   37
+  ],
+  "size": [
+   1908,
+   1037
+  ],
+  "workspace": {
+   "id": 1,
+   "name": "1"
+  },
+  "floating": false,
+  "monitor": 0,
+  "class": "a",
+  "title": "A",
+  "initialClass": "a",
+  "initialTitle": "A",
+  "pid": 1000,
+  "xwayland": false,
+  "pinned": false,
+  "fullscreen": 0,
+  "fullscreenClient": 0,
+  "grouped": [],
+  "tags": [],
+  "focusHistoryID": 0
+ },
+ "version": {
+  "version": "0.56.2",
+  "tag": "v0.56.2",
+  "branch": "v0.56.2"
+ },
+ "monitorWorkspaces": "0\tDP-1\tMon A\n1\tDP-2\tMon B\n4\tDP-9\tMon D-old\n3\tDP-4\tMon B\n",
+ "layouts": {
+  "41": "o.workspace_mode({ workspace = \"41\", mode = \"scrolling\" })\n"
+ },
+ "lua": true,
+ "layoutToggle": true
+}

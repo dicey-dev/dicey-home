@@ -78,6 +78,16 @@ class NotificationTests(unittest.TestCase):
         self.assertTrue(result["warning"])
         self.assertTrue(result["dnd"])
 
+    def test_dnd_prefers_the_current_quiet_file_over_the_legacy_one(self):
+        (self.state / "notifications").mkdir(parents=True, exist_ok=True)
+        (self.state / "notifications.json").write_text('{"dnd":true}')
+        (self.state / "notifications/quiet.json").write_text('{"dnd":false}')
+        result = notifications.snapshot(self.state)
+        self.assertIs(result["dnd"], False)
+        self.assertEqual(result["rows"], [])
+        (self.state / "notifications/quiet.json").write_text('{"dnd":"maybe"}')
+        self.assertIs(notifications.snapshot(self.state)["dnd"], True)
+
     def test_read_error_is_not_a_successful_empty_feed(self):
         with patch.object(notifications.os, "scandir", side_effect=PermissionError):
             result = notifications.snapshot(self.state)

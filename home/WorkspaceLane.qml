@@ -1,0 +1,821 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import qs.Commons
+import qs.Commons as Commons
+import "WorkspaceModel.js" as WM
+
+// One monitor lane of 04 / WORKSPACES: header (name, logical size, layout chip,
+// "this screen" marker, scrolling strip rail), a stage drawn to the monitor's
+// real aspect with every window at its real geometry, and the workspace tabs.
+// Compact lanes (focus mode, unselected) collapse to one slim chip strip:
+// the monitor name and its tabs as one-line chips, still clickable and still
+// drop targets.
+Rectangle {
+  id: lane
+  property var deck: null
+  property var info: ({})
+  property var box: ({})
+  readonly property var pane: deck ? deck.pane : null
+  readonly property var monitor: info.monitor || ({})
+  readonly property bool compact: !!box.compact
+  readonly property bool selected: !!deck && deck.selectedLaneName === info.name
+  readonly property real pad: Style.space(8)
+  readonly property int tiny: pane ? pane.tiny : 8
+  // The workspace this lane previews inside Home (deck.previewWorkspaceByMonitor),
+  // which need not be the one live on the monitor: previewing never switches.
+  readonly property int shownId: deck ? deck.laneWorkspace(info) : 0
+  readonly property var shown: deck ? WM.workspaceById(deck.snapshot, shownId) : null
+  readonly property var shownDraft: deck ? deck.draftOf(shownId) : null
+  readonly property bool shownLive: shownId > 0 && shownId === info.activeWorkspace
+  // Same rule as Enter / Space / double-click / Switch ↗ (WM.switchable).
+  readonly property bool shownSwitchable: !!deck && deck.canSwitch(shownId)
+  readonly property string shownMode: shown ? shown.mode : info.mode || "dwindle"
+  readonly property var windows: deck ? WM.windowsOn(deck.snapshot, shownId) : []
+  // Local preview pan (monitor px) for scrolling strips: wheel / [ ].
+  readonly property real pan: deck ? deck.panFor(info.name) : 0
+  readonly property var viewMonitor: ({name: monitor.name, x: (monitor.x || 0) + pan, y: monitor.y || 0,
+    width: monitor.width || 1, height: monitor.height || 1, reserved: monitor.reserved || [0, 0, 0, 0]})
+  readonly property var layout: WM.columns(windows, viewMonitor)
+  readonly property var panRange: {
+    var start = Infinity, end = -Infinity, mx = monitor.x || 0, mw = monitor.width || 1
+    for (var i = 0; i < windows.length; i++) {
+      var w = windows[i]
+      if (w.floating || w.hidden) continue
+      start = Math.min(start, w.x); end = Math.max(end, w.x + w.w)
+    }
+    if (start === Infinity) return {min: 0, max: 0}
+    return {min: Math.min(0, start - mx), max: Math.max(0, end - (mx + mw))}
+  }
+  readonly property bool scrolls: shownMode === "scrolling" && (panRange.min < 0 || panRange.max > 0)
+  readonly property var tabsModel: info.tabs || []
+  readonly property var tabMetrics: WM.tabWidth(tabsModel.length, tabRow.width, info.nextSlot > 0)
+  // Keep a tab (keyboard cursor, drag target) scrolled into the tab row.
+  function revealTab(item) {
+    if (!item || !tabFlick.interactive) return
+    if (item.x < tabFlick.contentX) tabFlick.contentX = item.x
+    else if (item.x + item.width > tabFlick.contentX + tabFlick.width) tabFlick.contentX = Math.min(tabFlick.contentWidth - tabFlick.width, item.x + item.width - tabFlick.width)
+  }
+
+  function stageSize() { return compact ? [0, 0] : [Math.round(stage.width), Math.round(stage.height)] }
+  function panBy(direction) {
+    if (!deck || !scrolls) return false
+    var step = Math.round((monitor.width || 1) / 3)
+    deck.setPan(info.name, Math.max(panRange.min, Math.min(panRange.max, pan + direction * step)))
+    return true
+  }
+  function ratio(w, h) {
+    var r = w / Math.max(1, h)
+    var known = [[64 / 27, "21:9"], [16 / 9, "16:9"], [16 / 10, "16:10"], [3 / 2, "3:2"], [4 / 3, "4:3"], [5 / 4, "5:4"], [32 / 9, "32:9"]]
+    for (var i = 0; i < known.length; i++) if (Math.abs(r - known[i][0]) < 0.03) return known[i][1]
+    return r.toFixed(2) + ":1"
+  }
+
+  color: pane ? pane.cardFill : "transparent"
+  radius: Style.space(8)
+  border.width: Style.spacing.hairline
+  border.color: !pane ? "transparent" : selected && deck.inConsole ? Util.alpha(Commons.Color.accent, 0.5) : pane.hairline
+  Component.onCompleted: if (deck) deck.registerLane(lane)
+  Component.onDestruction: if (deck) deck.unregisterLane(lane)
+
+  component Label: Text {
+    textFormat: Text.PlainText
+    elide: Text.ElideRight
+    color: lane.pane ? lane.pane.fg : "white"
+    font.family: Style.font.menuFamily
+    font.pixelSize: lane.tiny
+  }
+
+  // Compact strip head: status dot + monitor name; click to focus this lane.
+  Item {
+    id: compactHead
+    visible: lane.compact
+    x: lane.pad
+    width: visible ? compactRow.implicitWidth + Style.space(4) : 0
+    height: lane.height
+    Row {
+      id: compactRow
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(6)
+      Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: Style.space(6); height: width; radius: width / 2
+        color: lane.info.focused ? lane.pane.good : lane.pane.dim
+      }
+      Label {
+        anchors.verticalCenter: parent.verticalCenter
+        text: (lane.info.name || "") + (lane.info.here ? " ·" : "")
+        font.pixelSize: Style.font.caption; font.weight: Font.Bold; elide: Text.ElideNone
+        color: lane.info.here ? Commons.Color.accent : lane.pane.fg
+      }
+    }
+    MouseArea {
+      anchors.fill: parent
+      cursorShape: Qt.PointingHandCursor
+      Accessible.role: Accessible.Button
+      Accessible.name: "Show monitor " + (lane.info.name || "")
+      onClicked: lane.deck.selectLane(lane.info.name)
+    }
+  }
+
+  // Header
+  Item {
+    id: header
+    visible: !lane.compact
+    x: lane.pad
+    width: lane.width - lane.pad * 2
+    height: WM.LANE.header
+    RowLayout {
+      anchors.fill: parent
+      anchors.topMargin: Style.space(3)
+      spacing: Style.space(7)
+      Rectangle {
+        implicitWidth: Style.space(6); implicitHeight: implicitWidth; radius: implicitWidth / 2
+        color: lane.info.focused ? lane.pane.good : lane.pane.dim
+        border.width: Style.space(2.5)
+        border.color: Util.alpha(lane.info.focused ? lane.pane.good : lane.pane.dim, 0.18)
+      }
+      Label { text: lane.info.name || ""; font.pixelSize: Style.font.caption; font.weight: Font.Bold; elide: Text.ElideNone }
+      // Monitor metadata drops whole trailing parts (position, refresh, ratio,
+      // then size) when the row is tight, e.g. beside VIEWING · SWITCH ↗;
+      // it never elides to "· …". Its own implicit width is zero, so the
+      // chosen text never feeds back into the row layout.
+      Item {
+        id: metaBox
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        implicitWidth: 0
+        implicitHeight: laneMeta.implicitHeight
+        clip: true
+        readonly property var parts: [lane.monitor.width + "×" + lane.monitor.height, lane.ratio(lane.monitor.width, lane.monitor.height),
+          lane.monitor.refresh ? Math.round(lane.monitor.refresh) + "Hz" : "", "@" + lane.monitor.x + "," + lane.monitor.y].filter(function(part) { return !!part })
+        readonly property string fitted: {
+          for (var n = parts.length; n > 0; n--) {
+            var text = parts.slice(0, n).join("  ·  ")
+            if (metaMetrics.advanceWidth(text) <= width) return text
+          }
+          return ""
+        }
+        FontMetrics { id: metaMetrics; font: laneMeta.font }
+        Label {
+          id: laneMeta
+          objectName: "laneMeta"
+          width: parent.width
+          anchors.verticalCenter: parent.verticalCenter
+          text: metaBox.fitted
+          elide: Text.ElideNone
+          color: lane.pane.dim
+        }
+      }
+      // Live vs viewing: "● LIVE" when the stage shows what the monitor shows;
+      // otherwise "VIEWING" plus the explicit Switch ↗ (switches the monitor
+      // in Hyprland and closes Home).
+      Rectangle {
+        id: liveChip
+        objectName: "liveChip"
+        visible: lane.shownId > 0
+        implicitWidth: liveRow.implicitWidth + Style.space(10)
+        implicitHeight: liveRow.implicitHeight + Style.space(4)
+        radius: Style.space(4)
+        color: lane.shownLive ? lane.pane.accentSoft : switchArea.containsMouse ? lane.pane.cardHover : lane.pane.trackFill
+        border.width: Style.spacing.hairline
+        border.color: lane.shownLive ? Util.alpha(Commons.Color.accent, 0.4) : lane.deck.sand
+        Accessible.role: lane.shownLive || !lane.shownSwitchable ? Accessible.StaticText : Accessible.Button
+        Accessible.name: lane.shownLive ? "Live on " + lane.info.name : lane.shownSwitchable ? "Viewing in Home. Switch " + lane.info.name + " to this workspace" : "Viewing in Home"
+        Row {
+          id: liveRow
+          anchors.centerIn: parent
+          spacing: Style.space(4)
+          Rectangle { visible: lane.shownLive; width: Style.space(5); height: width; radius: width / 2; color: Commons.Color.accent; anchors.verticalCenter: parent.verticalCenter }
+          Label {
+            objectName: "liveText"
+            text: lane.shownLive ? "LIVE" : lane.shownSwitchable ? "VIEWING  ·  SWITCH ↗" : "VIEWING"
+            color: lane.shownLive ? Commons.Color.accent : lane.deck.sand
+            font.weight: Font.Bold; font.letterSpacing: Style.space(0.6); font.pixelSize: Math.max(7, lane.tiny - 1)
+            elide: Text.ElideNone
+          }
+        }
+        MouseArea {
+          id: switchArea
+          objectName: "switchArea"
+          anchors.fill: parent
+          enabled: !lane.shownLive && lane.shownSwitchable
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: lane.deck.switchTo(lane.info.name, lane.shownId, true)
+        }
+      }
+      Rectangle {
+        visible: !!lane.info.here
+        implicitWidth: hereText.implicitWidth + Style.space(8)
+        implicitHeight: hereText.implicitHeight + Style.space(2)
+        radius: Style.space(3)
+        color: lane.pane.accentSoft
+        Label { id: hereText; anchors.centerIn: parent; text: "THIS SCREEN"; color: Commons.Color.accent; font.weight: Font.Bold; font.letterSpacing: Style.space(0.6); font.pixelSize: Math.max(7, lane.tiny - 1) }
+      }
+      // Strip rail: the whole scrolling strip as column widths, the visible
+      // viewport boxed in sand. Segments focus their column.
+      Item {
+        id: rail
+        visible: lane.scrolls && !lane.compact && lane.width >= Style.space(300)
+        implicitWidth: Style.space(92)
+        implicitHeight: Style.space(8)
+        Rectangle {
+          anchors.fill: parent
+          radius: Style.space(2)
+          color: lane.pane.stageFill
+          border.width: Style.spacing.hairline
+          border.color: lane.pane.hairline
+        }
+        Repeater {
+          model: lane.layout.strip.segments
+          Rectangle {
+            id: segment
+            required property var modelData
+            required property int index
+            x: Style.space(1) + modelData.start * (rail.width - Style.space(2))
+            y: Style.space(1)
+            width: Math.max(Style.space(2), (modelData.end - modelData.start) * (rail.width - Style.space(2)) - Style.space(1))
+            height: rail.height - Style.space(2)
+            radius: Style.space(1)
+            color: modelData.visibility === "full" ? Util.alpha(Commons.Color.accent, 0.65) : lane.pane.trackFill
+            MouseArea {
+              anchors.fill: parent
+              anchors.topMargin: -Style.space(4); anchors.bottomMargin: -Style.space(4)
+              cursorShape: Qt.PointingHandCursor
+              Accessible.role: Accessible.Button
+              Accessible.name: "Select column " + segment.modelData.index
+              onClicked: lane.deck.focusColumn(lane.layout.columns[segment.index])
+            }
+          }
+        }
+        Rectangle {
+          x: Style.space(1) + Math.max(0, lane.layout.strip.viewport.start) * (rail.width - Style.space(2))
+          y: -Style.space(3)
+          width: Math.max(Style.space(4), (Math.min(1, lane.layout.strip.viewport.end) - Math.max(0, lane.layout.strip.viewport.start)) * (rail.width - Style.space(2)))
+          height: rail.height + Style.space(6)
+          radius: Style.space(2)
+          color: "transparent"
+          border.width: Style.spacing.hairline
+          border.color: lane.deck.sand
+          Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        }
+      }
+      Rectangle {
+        id: layoutChip
+        implicitWidth: chipText.implicitWidth + Style.space(12)
+        implicitHeight: chipText.implicitHeight + Style.space(4)
+        radius: Style.space(4)
+        color: chipArea.containsMouse ? lane.pane.cardHover : lane.pane.trackFill
+        border.width: Style.spacing.hairline
+        border.color: lane.shownMode === "scrolling" ? Util.alpha(lane.deck.sand, 0.45) : lane.pane.hairline
+        Accessible.role: Accessible.Button
+        Accessible.name: "Layout " + WM.modeName(lane.shownMode) + ". Click to cycle"
+        Label {
+          id: chipText
+          anchors.centerIn: parent
+          text: WM.modeGlyph(lane.shownMode) + " " + WM.modeName(lane.shownMode).toUpperCase()
+          color: lane.shownMode === "scrolling" ? lane.deck.sand : lane.pane.muted
+          font.weight: Font.Bold
+          font.letterSpacing: Style.space(0.8)
+          font.pixelSize: Math.max(7, lane.tiny - 0.5)
+        }
+        MouseArea {
+          id: chipArea
+          anchors.fill: parent
+          hoverEnabled: true
+          enabled: lane.shownId >= 1
+          cursorShape: Qt.PointingHandCursor
+          onClicked: function(mouse) { lane.deck.cycleLayout(lane.shownId, mouse.modifiers & Qt.ShiftModifier) }
+        }
+      }
+    }
+  }
+
+  // Stage
+  Item {
+    id: stageArea
+    visible: !lane.compact
+    x: lane.pad
+    y: header.height + Style.space(2)
+    width: lane.width - lane.pad * 2
+    height: Math.max(0, lane.height - header.height - WM.LANE.tabs - Style.space(2))
+    readonly property var fit: WM.fit(width, height, lane.monitor.width || 16, lane.monitor.height || 9)
+    Rectangle {
+      id: stage
+      readonly property var dropInfo: ({type: "stage", monitor: lane.info.name, id: lane.shownId})
+      readonly property bool hot: !!lane.deck && lane.deck.dropHover === stage
+      x: stageArea.fit.x; y: stageArea.fit.y
+      width: stageArea.fit.width; height: stageArea.fit.height
+      radius: Style.space(6)
+      color: lane.pane.stageFill
+      border.width: hot ? Style.space(1.5) : Style.spacing.hairline
+      border.color: hot ? lane.deck.sand : lane.pane.hairline
+      clip: true
+      Component.onCompleted: lane.deck.registerTarget(stage)
+      Component.onDestruction: lane.deck.unregisterTarget(stage)
+      readonly property real sx: width / Math.max(1, lane.monitor.width || 1)
+      readonly property real sy: height / Math.max(1, lane.monitor.height || 1)
+      // Stage px -> global logical px (the same mapping tiles are drawn with).
+      function toGlobal(px, py) { return {x: lane.viewMonitor.x + px / Math.max(0.0001, sx), y: lane.viewMonitor.y + py / Math.max(0.0001, sy)} }
+      // Bar reservation band.
+      Rectangle {
+        width: parent.width
+        height: Math.max(Style.space(9), (lane.monitor.reserved ? lane.monitor.reserved[1] : 0) * stage.sy)
+        color: Util.alpha(lane.pane.fg, 0.04)
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Style.spacing.hairline; color: lane.pane.gridLine }
+        Label {
+          x: Style.space(6); anchors.verticalCenter: parent.verticalCenter
+          width: parent.width - Style.space(12)
+          // Only where the bar band is tall enough to hold it without
+          // running into the window title bars below.
+          visible: parent.height >= Style.space(11) && stage.width >= Style.space(160)
+          readonly property var ws: lane.shown || lane.shownDraft
+          text: ws ? "WS " + lane.deck.numberOf(lane.shownId) + (lane.deck.labelFor(lane.shownId) ? " · " + lane.deck.labelFor(lane.shownId).toUpperCase() : "")
+            + (lane.shownLive ? "  ·  LIVE" : lane.shownDraft ? "  ·  NEW · VIEWING" : "  ·  VIEWING") : "WS —"
+          color: lane.pane.dim
+          font.pixelSize: Math.max(7, lane.tiny - 1)
+          font.weight: Font.Bold
+          font.letterSpacing: Style.space(0.8)
+        }
+      }
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        onClicked: lane.deck.selectWorkspace(lane.shownId, true)
+        onWheel: function(wheel) {
+          var delta = wheel.angleDelta.x !== 0 ? -wheel.angleDelta.x : wheel.angleDelta.y
+          wheel.accepted = lane.panBy(delta > 0 ? 1 : -1)
+        }
+      }
+      Repeater {
+        model: lane.deck ? lane.deck.stageTiles(lane.windows, lane.viewMonitor, {width: stage.width, height: stage.height}) : []
+        delegate: Rectangle {
+          id: tile
+          required property var modelData
+          readonly property var win: modelData.window
+          readonly property var rect: modelData.rect
+          readonly property bool focusedWin: lane.deck.snapshot.focus && lane.deck.snapshot.focus.window === win.address
+          readonly property bool chosen: lane.deck.selectedWindow === win.address
+          readonly property bool small: width < Style.space(54) || height < Style.space(30)
+          readonly property var app: lane.deck.appInfo(win["class"])
+          // Drop target: a tiled window of this workspace swaps with this one.
+          readonly property var dropInfo: ({type: "window", address: win.address, workspace: win.workspace, monitor: lane.info.name, floating: !!win.floating})
+          readonly property bool hot: lane.deck.dropHover === tile
+          Component.onCompleted: lane.deck.registerTarget(tile)
+          Component.onDestruction: lane.deck.unregisterTarget(tile)
+          x: rect.x; y: rect.y
+          width: Math.max(Style.space(6), rect.width); height: Math.max(Style.space(6), rect.height)
+          z: win.floating ? 3 + (focusedWin ? 1 : 0) : focusedWin ? 2 : 1
+          radius: Style.space(4)
+          color: lane.deck.tileFill
+          // Hyprland focus = solid accent border + accent cap along the top;
+          // console selection = a double sand hairline ring (outer border +
+          // inset ring). Shape, not just hue, so warm themes where sand and
+          // accent nearly match still read both states apart.
+          border.width: hot ? Style.space(2) : chosen ? Style.spacing.hairline : focusedWin ? Style.space(1.5) : Style.spacing.hairline
+          border.color: hot || chosen ? lane.deck.sand : focusedWin ? Commons.Color.accent : lane.pane.hairlineStrong
+          opacity: lane.deck.dragging && lane.deck.drag.address === win.address ? 0.35 : 1
+          clip: true
+          Accessible.role: Accessible.Button
+          Accessible.name: tile.app.name + ", " + win.title + (focusedWin ? ", focused" : "") + (chosen ? ", selected" : "")
+          Rectangle {
+            id: focusCap
+            objectName: "focusCap"
+            visible: tile.focusedWin
+            z: 4
+            x: Style.space(1); y: Style.space(1)
+            width: parent.width - Style.space(2); height: Style.space(3)
+            color: Commons.Color.accent
+          }
+          Rectangle {
+            objectName: "swapWash"
+            visible: tile.hot
+            z: 4
+            anchors.fill: parent
+            color: Util.alpha(lane.deck.sand, 0.18)
+            Label { anchors.centerIn: parent; visible: parent.height >= Style.space(30); text: "⇄ SWAP"; color: lane.deck.sand; font.weight: Font.Bold; font.letterSpacing: Style.space(0.8) }
+          }
+          Rectangle {
+            id: selectRing
+            objectName: "selectRing"
+            visible: tile.chosen
+            z: 4
+            anchors.fill: parent
+            anchors.margins: Style.space(2.5)
+            radius: Math.max(0, tile.radius - Style.space(2))
+            color: "transparent"
+            border.width: Style.spacing.hairline
+            border.color: lane.deck.sand
+          }
+          Rectangle {
+            visible: !tile.small
+            width: parent.width; height: Style.space(16)
+            // Hyprland focus also washes the title bar in accent (an area cue).
+            color: tile.focusedWin ? Util.alpha(Commons.Color.accent, 0.22) : Util.alpha(lane.pane.fg, 0.035)
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Style.spacing.hairline; color: lane.pane.gridLine }
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: Style.space(4); anchors.rightMargin: Style.space(5)
+              spacing: Style.space(4)
+              AppIcon { app: tile.app; size: Style.space(11) }
+              Label { text: tile.app.name; font.weight: Font.Bold; color: tile.focusedWin ? Commons.Color.accent : lane.pane.fg; Layout.maximumWidth: tile.width * 0.5 }
+              Label { Layout.fillWidth: true; text: tile.win.title; color: lane.pane.muted; visible: tile.width >= Style.space(110) }
+              Item { Layout.fillWidth: true; visible: tile.width < Style.space(110) }
+              Label {
+                text: tile.modelData.flags
+                visible: text.length > 0 && tile.width >= Style.space(80)
+                color: lane.deck.sand
+                font.pixelSize: Math.max(7, lane.tiny - 1)
+                font.weight: Font.Bold
+                font.letterSpacing: Style.space(0.6)
+                elide: Text.ElideNone
+              }
+            }
+          }
+          AppIcon {
+            app: tile.app
+            size: tile.small ? Math.min(Style.space(14), tile.width - Style.space(2), tile.height - Style.space(2)) : Math.min(Style.space(26), (tile.height - Style.space(16)) * 0.5)
+            x: tile.small ? (tile.width - size) / 2 : tile.width - size - Style.space(7)
+            y: tile.small ? (tile.height - size) / 2 : tile.height - size - Style.space(6)
+            visible: size >= Style.space(8)
+            opacity: tile.small ? 1 : 0.85
+          }
+          MouseArea {
+            id: tileArea
+            objectName: "tileArea"
+            anchors.fill: parent
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: lane.deck.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+            onPressed: function(mouse) { lane.deck.pointerPressed(tileArea, mouse.x, mouse.y) }
+            onPositionChanged: function(mouse) {
+              lane.deck.pointerMoved(tileArea, mouse.x, mouse.y, function() {
+                return {kind: "window", address: tile.win.address, label: tile.app.name, app: tile.app,
+                  grab: {x: lane.deck.gestureOrigin.x, y: lane.deck.gestureOrigin.y}}
+              })
+            }
+            onReleased: function(mouse) { lane.deck.pointerReleased(tileArea, mouse.x, mouse.y) }
+            onCanceled: lane.deck.pointerCanceled(tileArea)
+            // Click selects inside Home only; double-click jumps (focuses in Hyprland, closes Home).
+            onClicked: if (lane.deck.clickAllowed()) lane.deck.selectWindow(tile.win.address, tile.win.workspace)
+            onDoubleClicked: if (lane.deck.clickAllowed()) lane.deck.focusWindow(tile.win.address, true)
+          }
+        }
+      }
+      // Scrolling: fade masks + hidden-column badges at the clipped edges.
+      Rectangle {
+        visible: lane.layout.left > 0 || lane.deck.clippedSide(lane.windows, lane.viewMonitor, "left")
+        z: 6
+        width: Style.space(28); height: parent.height
+        gradient: Gradient {
+          orientation: Gradient.Horizontal
+          GradientStop { position: 0.0; color: lane.pane.stageFill }
+          GradientStop { position: 1.0; color: Util.alpha(lane.pane.stageFill, 0) }
+        }
+      }
+      Rectangle {
+        visible: lane.layout.right > 0 || lane.deck.clippedSide(lane.windows, lane.viewMonitor, "right")
+        z: 6
+        x: parent.width - width
+        width: Style.space(28); height: parent.height
+        gradient: Gradient {
+          orientation: Gradient.Horizontal
+          GradientStop { position: 0.0; color: Util.alpha(lane.pane.stageFill, 0) }
+          GradientStop { position: 1.0; color: lane.pane.stageFill }
+        }
+      }
+      EdgeBadge { z: 7; visible: lane.layout.left > 0; x: Style.space(4); text: "◂ " + lane.layout.left }
+      EdgeBadge { z: 7; visible: lane.layout.right > 0; x: parent.width - width - Style.space(4); text: lane.layout.right + " ▸" }
+      Column {
+        z: 5
+        anchors.centerIn: parent
+        visible: lane.windows.length === 0
+        spacing: Style.space(3)
+        Label { anchors.horizontalCenter: parent.horizontalCenter; text: lane.shownId >= 1 ? "Empty workspace" : "No workspace"; color: lane.pane.muted; font.pixelSize: Style.font.caption }
+        Label {
+          objectName: "emptyHint"
+          anchors.horizontalCenter: parent.horizontalCenter
+          // Wraps inside a narrow stage instead of running past its edges.
+          width: Math.min(implicitWidth, stage.width - Style.space(16))
+          horizontalAlignment: Text.AlignHCenter
+          wrapMode: Text.WordWrap
+          visible: stage.height >= Style.space(80)
+          text: lane.shownId >= 1 ? "drag a window here or press Shift+" + ((lane.shownId - 1) % 10 + 1) % 10 : "drop a window here"
+          color: lane.pane.dim
+        }
+      }
+      // A special workspace open on this monitor covers it: veil + Hide.
+      Rectangle {
+        z: 8
+        anchors.fill: parent
+        visible: !!lane.info.special
+        color: Util.alpha("#000000", lane.pane.lightTheme ? 0.32 : 0.52)
+        MouseArea { anchors.fill: parent }
+        Label {
+          x: Style.space(8); y: parent.height - height - Style.space(7)
+          text: "SPECIAL:" + String(lane.info.special).toUpperCase() + " OPEN"
+          color: lane.deck.sand
+          font.weight: Font.Bold
+          font.letterSpacing: Style.space(0.8)
+        }
+        Button {
+          x: parent.width - width - Style.space(7); y: parent.height - height - Style.space(5)
+          implicitHeight: Style.space(20)
+          implicitWidth: hideText.implicitWidth + Style.space(16)
+          padding: 0
+          Accessible.name: "Hide special workspace " + lane.info.special
+          onClicked: lane.deck.act("hideSpecial", {name: lane.info.special, monitor: lane.info.name}, false)
+          background: Rectangle { radius: Style.space(5); color: lane.pane.trackFill; border.width: Style.spacing.hairline; border.color: lane.deck.sand }
+          contentItem: Label { id: hideText; text: "Hide"; color: lane.pane.fg; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+        }
+      }
+    }
+  }
+
+  // Tabs row: never truncates; scrolls sideways only when the tabs cannot fit
+  // at their minimum width.
+  Item {
+    id: tabRow
+    x: lane.compact ? compactHead.x + compactHead.width + Style.space(6) : lane.pad
+    y: lane.compact ? Style.space(3) : lane.height - height - Style.space(4)
+    width: lane.width - x - lane.pad
+    height: lane.compact ? lane.height - Style.space(6) : Style.space(36)
+    readonly property var dropInfo: ({type: "lane", monitor: lane.info.name, id: 0})
+    Component.onCompleted: lane.deck.registerTarget(tabRow)
+    Component.onDestruction: lane.deck.unregisterTarget(tabRow)
+    Flickable {
+      id: tabFlick
+      anchors.fill: parent
+      contentWidth: tabContent.width
+      contentHeight: height
+      flickableDirection: Flickable.HorizontalFlick
+      interactive: contentWidth > width + 1
+      boundsBehavior: Flickable.StopAtBounds
+      clip: true
+      Row {
+        id: tabContent
+        spacing: lane.compact ? Style.space(4) : WM.TAB.gap
+        height: tabFlick.height
+        Repeater {
+          model: lane.tabsModel
+          delegate: Rectangle {
+            id: tab
+            required property var modelData
+            required property int index
+            readonly property var dropInfo: ({type: "tab", monitor: lane.info.name, id: modelData.id, draft: !!modelData.draft})
+            readonly property bool cursor: !!lane.deck && lane.deck.selectedWorkspace === modelData.id && (lane.deck.inConsole || !lane.deck.following)
+            // Viewing in Home (sand) vs live on the monitor (accent underline + dot).
+            readonly property bool viewing: modelData.id === lane.shownId && !modelData.active
+            readonly property bool hot: !!lane.deck && lane.deck.dropHover === tab
+            readonly property bool renaming: !!lane.deck && lane.deck.renamingId === modelData.id
+            readonly property bool truncated: tabLabel.truncated || tabMeta.truncated || tabMetaInline.truncated
+            // A draft's × gets its own column on the right (compact and
+            // regular), so it never sits on top of "new · empty".
+            readonly property real dismissRoom: modelData.draft ? Style.space(16 + 3) : 0
+            // Measured content: slot + label (+ meta on the second line), so
+            // the tab grows to hold a full 16-character label.
+            readonly property real content: Style.space(17) + dismissRoom + Math.max(tabNumber.implicitWidth + (tabLabel.text ? Style.space(5) + tabLabel.implicitWidth : 0)
+              + (lane.compact ? Style.space(6) + tabMetaInline.implicitWidth : 0), lane.compact ? 0 : tabMeta.implicitWidth)
+            readonly property var size: WM.tabSize(lane.compact ? 0 : lane.tabMetrics.width, content, mini.Layout.preferredWidth)
+            width: lane.compact ? Math.max(Style.space(40), Math.min(WM.TAB.fit, Math.ceil(content))) : size.width
+            height: tabFlick.height
+            radius: Style.space(lane.compact ? 5 : 7)
+            onCursorChanged: if (cursor) Qt.callLater(lane.revealTab, tab)
+            color: modelData.active ? lane.pane.accentSoft : tabArea.containsMouse ? lane.pane.cardHover : modelData.draft ? "transparent" : lane.deck.wellFill
+            border.width: hot || cursor || viewing ? Style.space(1.5) : Style.spacing.hairline
+            border.color: hot || cursor || viewing ? lane.deck.sand : modelData.active ? Util.alpha(Commons.Color.accent, 0.48)
+              : modelData.draft ? lane.pane.hairlineStrong : lane.pane.hairline
+            opacity: lane.deck.dragging && lane.deck.drag.kind === "workspace" && lane.deck.drag.id === modelData.id ? 0.35 : 1
+            Accessible.role: Accessible.PageTab
+            Accessible.name: "Workspace " + modelData.number + (modelData.label ? " " + modelData.label : "")
+              + (modelData.draft ? ", new and empty" : ", " + WM.modeName(modelData.mode) + ", " + modelData.count + " windows")
+              + (modelData.active ? ", live" : viewing ? ", viewing" : "")
+            Component.onCompleted: lane.deck.registerTarget(tab)
+            Component.onDestruction: lane.deck.unregisterTarget(tab)
+            Rectangle {
+              objectName: "liveUnderline"
+              visible: tab.modelData.active
+              x: Style.space(10); y: parent.height - height
+              width: parent.width - Style.space(20); height: Style.space(1.5)
+              radius: height / 2
+              color: Commons.Color.accent
+            }
+            Rectangle {
+              objectName: "liveDot"
+              visible: tab.modelData.active && !lane.compact
+              x: parent.width - width - Style.space(5); y: Style.space(5)
+              width: Style.space(5); height: width; radius: width / 2
+              color: Commons.Color.accent
+            }
+            RowLayout {
+              id: tabBody
+              objectName: "tabBody"
+              anchors.fill: parent
+              anchors.leftMargin: Style.space(6); anchors.rightMargin: Style.space(7) + tab.dismissRoom
+              spacing: Style.space(7)
+              // Miniature layout preview from the real window rectangles.
+              Rectangle {
+                id: mini
+                visible: !lane.compact && tab.size.preview
+                readonly property real ratio: (lane.monitor.width || 16) / Math.max(1, lane.monitor.height || 9)
+                Layout.preferredHeight: Style.space(22)
+                Layout.preferredWidth: Math.min(Style.space(56), Math.round(Style.space(22) * ratio))
+                radius: Style.space(3)
+                color: lane.pane.stageFill
+                border.width: Style.spacing.hairline
+                border.color: lane.pane.hairline
+                clip: true
+                Repeater {
+                  model: mini.visible && lane.deck ? lane.deck.stageTiles(WM.windowsOn(lane.deck.snapshot, tab.modelData.id), lane.monitor, {width: mini.width - 2, height: mini.height - 2}) : []
+                  Rectangle {
+                    required property var modelData
+                    x: 1 + modelData.rect.x + 0.5; y: 1 + modelData.rect.y + 0.5
+                    width: Math.max(1, modelData.rect.width - 1); height: Math.max(1, modelData.rect.height - 1)
+                    radius: 1
+                    color: lane.deck.snapshot.focus && lane.deck.snapshot.focus.window === modelData.window.address ? Commons.Color.accent
+                      : modelData.window.floating ? Util.alpha(lane.deck.sand, 0.6) : Util.alpha(lane.pane.fg, 0.2)
+                  }
+                }
+              }
+              ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Style.space(1)
+                RowLayout {
+                  Layout.fillWidth: true
+                  spacing: Style.space(5)
+                  Label {
+                    id: tabNumber
+                    text: tab.modelData.number || "·"
+                    font.pixelSize: lane.compact ? Style.font.caption : Style.font.body
+                    font.weight: Font.Bold
+                    elide: Text.ElideNone
+                    color: tab.modelData.focused || tab.modelData.active ? Commons.Color.accent : lane.pane.soft
+                  }
+                  Label {
+                    id: tabLabel
+                    Layout.fillWidth: true
+                    visible: !tab.renaming
+                    text: tab.modelData.label || (tab.modelData.guest ? "guest" : "")
+                    color: tab.modelData.label ? lane.pane.fg : lane.pane.dim
+                    font.pixelSize: Style.font.caption
+                    font.weight: Font.DemiBold
+                  }
+                  Label {
+                    id: tabMetaInline
+                    objectName: "tabMetaInline"
+                    visible: lane.compact
+                    text: tab.modelData.meta + (tab.modelData.hasFullscreen ? " FULL" : "")
+                    color: lane.pane.dim
+                    font.pixelSize: Math.max(7, lane.tiny - 0.5)
+                    elide: Text.ElideNone
+                  }
+                }
+                Label {
+                  id: tabMeta
+                  objectName: "tabMeta"
+                  visible: !lane.compact
+                  Layout.fillWidth: true
+                  text: tab.modelData.meta + (tab.modelData.hasFullscreen ? "  FULL" : "") + (tab.modelData.active ? "  · live" : "")
+                  color: lane.pane.dim
+                  font.pixelSize: Math.max(7, lane.tiny - 0.5)
+                  elide: Text.ElideNone
+                }
+              }
+            }
+            MouseArea {
+              id: tabArea
+              objectName: "tabArea"
+              anchors.fill: parent
+              hoverEnabled: true
+              preventStealing: true
+              enabled: !tab.renaming
+              cursorShape: Qt.PointingHandCursor
+              onPressed: function(mouse) { lane.deck.pointerPressed(tabArea, mouse.x, mouse.y) }
+              onPositionChanged: function(mouse) {
+                if (tab.modelData.id < 1 || tab.modelData.draft) return
+                lane.deck.pointerMoved(tabArea, mouse.x, mouse.y, function() {
+                  return {kind: "workspace", id: tab.modelData.id, monitor: lane.info.name, label: "Workspace " + tab.modelData.number + (tab.modelData.label ? " " + tab.modelData.label : "")}
+                })
+              }
+              onReleased: function(mouse) { lane.deck.pointerReleased(tabArea, mouse.x, mouse.y) }
+              onCanceled: lane.deck.pointerCanceled(tabArea)
+              // Click previews inside Home only; double-click is the live switch
+              // (the monitor shows it in Hyprland, Home closes). Rename: R / F2.
+              onClicked: if (lane.deck.clickAllowed()) lane.deck.selectWorkspace(tab.modelData.id)
+              onDoubleClicked: if (lane.deck.canSwitch(tab.modelData.id) && lane.deck.clickAllowed()) lane.deck.switchTo(lane.info.name, tab.modelData.id, true)
+            }
+            // Draft tabs: × drops the reservation (nothing exists in Hyprland yet).
+            Rectangle {
+              id: dismiss
+              objectName: "draftDismiss"
+              visible: !!tab.modelData.draft && !tab.renaming
+              z: 2
+              width: Style.space(16); height: width; radius: width / 2
+              x: parent.width - width - Style.space(3); y: lane.compact ? (parent.height - height) / 2 : Style.space(3)
+              color: dismissArea.containsMouse ? lane.pane.cardHover : "transparent"
+              Accessible.role: Accessible.Button
+              Accessible.name: "Discard new workspace " + tab.modelData.number
+              Label { anchors.centerIn: parent; text: "×"; color: dismissArea.containsMouse ? lane.pane.fg : lane.pane.dim; font.pixelSize: Style.font.caption; elide: Text.ElideNone }
+              MouseArea { id: dismissArea; objectName: "draftDismissArea"; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lane.deck.dismissDraft(tab.modelData.id) }
+            }
+            TextField {
+              id: renameField
+              visible: tab.renaming
+              anchors.fill: parent
+              anchors.margins: Style.space(3)
+              text: tab.modelData.label
+              maximumLength: 16
+              color: lane.pane.fg
+              selectByMouse: true
+              placeholderText: "Label"
+              placeholderTextColor: lane.pane.dim
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.caption
+              leftPadding: Style.space(6)
+              rightPadding: Style.space(6)
+              verticalAlignment: TextInput.AlignVCenter
+              background: Rectangle { radius: Style.space(5); color: lane.pane.bg; border.width: Style.spacing.hairline; border.color: lane.deck.sand }
+              onVisibleChanged: if (visible) { text = tab.modelData.label; selectAll(); forceActiveFocus() }
+              onActiveFocusChanged: if (!activeFocus && tab.renaming) lane.deck.commitRename(tab.modelData.id, text)
+              Keys.onPressed: function(event) {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { lane.deck.commitRename(tab.modelData.id, text); event.accepted = true }
+                else if (event.key === Qt.Key_Escape) {
+                  if (lane.deck.dragging) lane.deck.abortDrag()
+                  else lane.deck.cancelRename()
+                  event.accepted = true
+                }
+              }
+            }
+          }
+        }
+        Rectangle {
+          id: plus
+          visible: lane.info.nextSlot > 0
+          width: lane.compact ? Style.space(24) : WM.TAB.plus
+          height: tabFlick.height
+          radius: Style.space(7)
+          color: plusArea.containsMouse ? lane.pane.cardHover : "transparent"
+          border.width: Style.spacing.hairline
+          border.color: plusArea.containsMouse ? Commons.Color.accent : lane.pane.hairlineStrong
+          Accessible.role: Accessible.Button
+          Accessible.name: "New empty workspace " + lane.info.nextSlot + " on " + lane.info.name + " (Home only until a window moves in)"
+          Label { anchors.centerIn: parent; text: "+"; font.pixelSize: lane.compact ? Style.font.body : Style.font.subtitle; color: plusArea.containsMouse ? Commons.Color.accent : lane.pane.muted }
+          MouseArea {
+            id: plusArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: lane.deck.newWorkspace(lane.info.name)
+          }
+        }
+      }
+    }
+  }
+
+  component EdgeBadge: Rectangle {
+    property alias text: badgeText.text
+    y: (parent.height - height) / 2
+    width: badgeText.implicitWidth + Style.space(8)
+    height: badgeText.implicitHeight + Style.space(2)
+    radius: Style.space(4)
+    color: lane.pane.stageFill
+    border.width: Style.spacing.hairline
+    border.color: Util.alpha(lane.deck.sand, 0.5)
+    Label { id: badgeText; anchors.centerIn: parent; color: lane.deck.sand; font.weight: Font.Bold }
+  }
+
+  component AppIcon: Item {
+    id: appIcon
+    property var app: ({})
+    property real size: Style.space(16)
+    width: size; height: size
+    Image {
+      id: appImage
+      anchors.fill: parent
+      source: appIcon.app && appIcon.app.icon ? appIcon.app.icon : ""
+      sourceSize.width: Math.ceil(Style.space(32) * Screen.devicePixelRatio)
+      sourceSize.height: Math.ceil(Style.space(32) * Screen.devicePixelRatio)
+      fillMode: Image.PreserveAspectFit
+      asynchronous: true
+      smooth: true
+      mipmap: true
+      visible: status === Image.Ready
+    }
+    Rectangle {
+      anchors.fill: parent
+      visible: appImage.status !== Image.Ready
+      radius: width * 0.3
+      color: lane.pane ? lane.pane.accentSoft : "transparent"
+      Text {
+        anchors.centerIn: parent
+        text: String(appIcon.app && appIcon.app.name || "?").charAt(0).toUpperCase()
+        color: Commons.Color.accent
+        font.family: Style.font.menuFamily
+        font.pixelSize: Math.max(6, Math.round(appIcon.size * 0.6))
+        font.weight: Font.Bold
+      }
+    }
+  }
+}

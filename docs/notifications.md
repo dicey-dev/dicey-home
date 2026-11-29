@@ -58,7 +58,8 @@ start another notification server, D-Bus owner, Quickshell process, or daemon.
 One shared QML singleton owns one shell-lifetime `python3 notifications.py
 --watch` subprocess. It reads existing host snapshots under
 `~/.local/state/omarchy/notifications/` and `history/`, and the host DND setting
-from `~/.local/state/omarchy/notifications.json`. This HOME-based path deliberately
+from `~/.local/state/omarchy/notifications/quiet.json` (falling back to the
+older `~/.local/state/omarchy/notifications.json`). This HOME-based path deliberately
 matches the tested host; the snapshot format is a compatibility dependency,
 not a promised upstream API. Public `omarchy-shell notifications ping` detects
 service availability; commands use only its documented IPC methods. Polling is

@@ -120,7 +120,8 @@ def query_results(query):
 
 
 def main():
-    query = sys.argv[1].strip()[:256] if len(sys.argv) > 1 else ""
+    # "? query" forces a web search in the launcher; the marker is not part of the query.
+    query = sys.argv[1].strip().removeprefix("?").strip()[:256] if len(sys.argv) > 1 else ""
     print(json.dumps(query_results(query), ensure_ascii=False))
 
 

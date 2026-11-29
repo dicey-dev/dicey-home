@@ -1,12 +1,19 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import "HomeModel.js" as Model
+import "WorkspaceModel.js" as WorkspaceModel
 import ".." as Plugin
 
+// Single-screen Home: a slim top bar, unified search, and a three-column
+// bento (media + notifications · apps + workspaces · hardware) locked to the
+// viewport. Nothing outside the notification feed, the workspace inspector and
+// the process list ever scrolls.
 FocusScope {
   id: home
   readonly property var paneOwner: home
@@ -16,21 +23,80 @@ FocusScope {
   property var tiles: []
   property var focusedTile: null
   property int iconRevision: 0
-  readonly property bool active: visible && menu && menu.opened
+  readonly property bool active: visible && !!menu && menu.opened
   readonly property string query: search.text
-  readonly property bool allApps: menu && menu.activeMenu === "apps"
+  readonly property bool allApps: !!menu && menu.activeMenu === "apps"
   readonly property bool resultsMode: query.trim().length > 0 || allApps
   readonly property var results: menu ? menu.diceyControlSnapshot : []
   readonly property var metrics: services.metrics
-  readonly property real gap: Style.space(10)
-  readonly property real unit: Math.max(Style.space(90), (viewport.height - board.y - Style.space(48) - gap * 3) / 4.3)
-  readonly property int columns: width >= Style.space(1250) ? 4 : width >= Style.space(780) ? 2 : 1
-  readonly property color muted: Qt.tint(Color.menu.background, Util.alpha(Color.menu.text, 0.82))
+  // Connector of the monitor Home is shown on ("this screen" in 04 / WORKSPACES).
+  readonly property string screenName: Screen.name
+  // Tall desktops (≥ 950 logical px) get roomier tiles and controls.
+  readonly property bool tall: height >= Style.space(950)
+  readonly property var calculator: results.length && results[0].kind === "calculator" ? results[0] : null
+  // Responsive grid (zero outer scroll): compact laptops 6×2, short
+  // ultrawides 7×2, tall desktops 6×3. See Model.gridShape.
+  readonly property var gridShape: Model.gridShape(width, height, Style.space(1850), Style.space(950))
+  readonly property int appCap: gridShape.columns * gridShape.rows
+  readonly property var idleApps: {
+    var revision = iconRevision, library = menu ? menu.appLibrary : null
+    if (!library || revision < 0) return []
+    return library.sortedEntries("").slice(0, appCap).map(function(row) {
+      var entry = row.entry || row
+      return {kind: "app", label: library.entryName(entry), appId: String(entry.id || ""), appIcon: entry.icon || "", itemId: "", index: -1}
+    })
+  }
+  readonly property var gridState: resultsMode ? Model.gridResults(results, appCap) : ({items: idleApps, total: idleApps.length})
+  readonly property bool glassMode: controller ? controller.glassMode : true
+  readonly property string wallpaperPath: services.wallpaperPath
+  readonly property bool wallpaperReady: wallpaper.item ? wallpaper.item.ready : false
+
+  // Theme tokens shared with HardwareConsole. Glass layers translucent
+  // frosted fills over the blurred wallpaper; solid uses matte surfaces.
+  readonly property color fg: Commons.Color.menu.text
+  readonly property color bg: Commons.Color.menu.background
+  readonly property color muted: Qt.tint(bg, Util.alpha(fg, 0.66))
+  readonly property color soft: Qt.tint(bg, Util.alpha(fg, 0.86))
+  // Light palettes get deeper dim ink so tiny axis/caption text stays ≥ 4.5:1.
+  readonly property color dim: Qt.tint(bg, Util.alpha(fg, lightTheme ? 0.58 : 0.46))
   readonly property color onAccent: Model.ink(Commons.Color.accent)
+  // Light palettes (e.g. Flexoki Light) need a milkier veil, a white specular
+  // edge and deeper "good" ink; the fg-alpha hairlines already invert.
+  readonly property bool lightTheme: Model.luminance(bg) > 0.5
+  readonly property color cardFill: glassMode ? Util.alpha(bg, 0.46) : Qt.tint(bg, Util.alpha(fg, 0.045))
+  readonly property color cardHover: glassMode ? Util.alpha(Qt.tint(bg, Util.alpha(fg, 0.08)), 0.66) : Qt.tint(bg, Util.alpha(fg, 0.075))
+  readonly property color panelFill: glassMode ? Util.alpha(bg, 0.48) : Qt.tint(bg, Util.alpha(fg, 0.03))
+  readonly property color trackFill: glassMode ? Util.alpha(bg, 0.44) : Qt.tint(bg, Util.alpha(fg, 0.09))
+  // Recessed stage wells (sleeve well, workspace stages). Solid trackFill is
+  // lighter than cardFill on dark themes, so solid stages sink below the card
+  // instead: a deep accent-tinted bg on dark, a faint crisp tint on light.
+  readonly property color stageFill: glassMode ? Qt.tint(trackFill, Util.alpha(Commons.Color.accent, 0.12))
+    : lightTheme ? Qt.tint(Qt.tint(bg, Util.alpha(fg, 0.025)), Util.alpha(Commons.Color.accent, 0.045))
+    : Qt.tint(bg, Util.alpha(Commons.Color.accent, 0.055))
+  readonly property color specular: lightTheme ? Util.alpha("#ffffff", 0.8) : Util.alpha(fg, 0.14)
+  readonly property color hairline: Util.alpha(fg, glassMode ? 0.14 : 0.11)
+  readonly property color hairlineStrong: Util.alpha(fg, glassMode ? 0.24 : 0.2)
+  readonly property color gridLine: Util.alpha(fg, 0.085)
+  readonly property color accentSoft: Util.alpha(Commons.Color.accent, 0.18)
+  readonly property color good: Qt.tint(Commons.Color.accent, Util.alpha(lightTheme ? "#2f8f4e" : "#8ed6a2", 0.7))
+  readonly property color barHigh: Qt.tint(fg, Util.alpha(bg, 0.06))
+  readonly property color barMid: Qt.tint(Commons.Color.accent, Util.alpha(bg, 0.42))
+  // Sand: the workspace console's selection / drop-target ink. Tinted from the
+  // accent, then pushed toward fg until it clears 3:1 against the stage well.
+  readonly property color sand: {
+    var base = Qt.tint(Commons.Color.accent, Util.alpha(lightTheme ? "#7a4a1e" : "#f0c39a", 0.38)), well = opaque(stageFill)
+    for (var i = 0; i < 6 && WorkspaceModel.contrast(base, well) < 3.0; i++) base = Qt.tint(base, Util.alpha(fg, 0.3))
+    return base
+  }
+  readonly property int tiny: Math.max(8, Math.round(Style.font.caption * 0.9))
+  // A translucent token as it composites over the theme background.
+  function opaque(color) { return Qt.tint(bg, color) }
+  function hex(color) { return String(Qt.rgba(color.r, color.g, color.b, 1)) }
+
   focus: active
   onActiveChanged: {
-    if (active) { syncFilter(); portrait.refresh(); Qt.callLater(focusSearch) }
-    else { if (applyFilter) applyFilter.stop(); editing = false; notifications.reset() }
+    if (active) { syncFilter(); portrait.refresh(); Qt.callLater(focusSearch); if (menu && menu.appLibrary) menu.appLibrary.refreshIcons() }
+    else { if (applyFilter) applyFilter.stop(); editing = false; notifications.reset(); themePopup.close(); hardware.closeSettings() }
   }
   onMenuChanged: Qt.callLater(syncFilter)
   function syncFilter() {
@@ -48,9 +114,18 @@ FocusScope {
     flushFilter()
     return menu ? menu.diceyActivateControlRow(id, true) : false
   }
+  function activateItem(item) {
+    if (!item || !menu) return false
+    if (item.itemId) return activateResult(item.itemId)
+    if (!menu.appLibrary || !item.appId) return false
+    menu.appLibrary.launch(item.appId, item.label)
+    menu.cancel()
+    return true
+  }
+  function clearQuery() { applyFilter.stop(); search.text = ""; if (menu) menu.setFilter("") }
   function resultDelegateCount() {
-    var children = resultGrid.contentItem ? resultGrid.contentItem.children : [], count = 0
-    for (var i = 0; i < children.length; i++) if (children[i].rowIndex !== undefined && children[i].visible) count++
+    var count = 0
+    for (var i = 0; i < tiles.length; i++) if (tiles[i] && tiles[i].rowIndex >= 0 && tiles[i].visible) count++
     return count
   }
   function resolveIcon(icon) {
@@ -65,14 +140,12 @@ FocusScope {
     return result
   }
   function focusSearch() { if (active) search.forceActiveFocus() }
-  function isPinned(id) { return !controller || controller.hiddenTiles.indexOf(id) < 0 }
-  function shows(id) { return editing || isPinned(id) }
-  function groupVisible(ids) { return editing || ids.some(function(id) { return home.isPinned(id) }) }
-  function groupWidth(index) {
-    var available = board.width - board.spacing * (columns - 1)
-    if (columns === 4) return available * [1.6, 1.15, 1.1, 0.85][index] / 4.7
-    return available / columns
+  // Unmapped printable keys typed in the workspace console land in search.
+  function typeToSearch(text) {
+    search.text = query + text; applyFilter.restart(); focusSearch()
+    search.cursorPosition = search.text.length
   }
+  function isPinned(id) { return !controller || controller.hiddenTiles.indexOf(id) < 0 }
   function registerTile(tile) { var next = tiles.slice(); next.push(tile); tiles = next }
   function unregisterTile(tile) {
     tiles = tiles.filter(function(item) { return item && item !== tile })
@@ -80,61 +153,53 @@ FocusScope {
   }
   function tileFocused(tile) {
     focusedTile = tile
-    if (menu && tile.rowIndex >= 0) {
-      menu.selectedIndex = tile.rowIndex; menu.cursorActive = true
-      resultGrid.currentIndex = tile.rowIndex
-    }
+    if (menu && tile.rowIndex >= 0) { menu.selectedIndex = tile.rowIndex; menu.cursorActive = true }
   }
   function visibleTiles() {
     return tiles.filter(function(tile) {
-      if (!tile || !tile.visible || !tile.enabled || tile.width <= 0 || tile.height <= 0) return false
-      if (home.resultsMode) return tile.rowIndex >= 0 && tile.y + tile.height > resultGrid.contentY && tile.y < resultGrid.contentY + resultGrid.height
-      return tile.rowIndex < 0
+      return tile && tile.visible && tile.enabled && tile.width > 0 && tile.height > 0
     }).sort(function(a, b) {
-      var left = a.mapToItem(content, 0, 0), right = b.mapToItem(content, 0, 0)
+      var left = a.mapToItem(home, 0, 0), right = b.mapToItem(home, 0, 0)
       return Math.abs(left.y - right.y) > Style.space(8) ? left.y - right.y : left.x - right.x
     })
   }
   function navigate(dx, dy) {
-    if (resultsMode) {
-      flushFilter()
-      if (!results.length) return
-      var step = dy ? dy * resultGrid.tileColumns : dx
-      var index = !focusedTile || focusedTile.rowIndex < 0 ? 0 : Math.max(0, Math.min(results.length - 1, resultGrid.currentIndex + step))
-      resultGrid.currentIndex = index
-      resultGrid.positionViewAtIndex(index, GridView.Contain)
-      resultGrid.forceLayout()
-      Qt.callLater(function() { if (home.active && resultGrid.currentItem) resultGrid.currentItem.forceActiveFocus() })
-      return
-    }
-    var current = focusedTile, values = visibleTiles()
-    if (!current || !current.visible) { if (values.length) values[0].forceActiveFocus(); return }
+    if (resultsMode) flushFilter()
+    var current = focusedTile && focusedTile.activeFocus ? focusedTile : null, values = visibleTiles()
+    if (!current) { if (values.length) values[0].forceActiveFocus(); return }
     var origin = current.mapToItem(home, current.width / 2, current.height / 2)
     var candidates = values.filter(function(tile) { return tile !== current }).map(function(tile) {
       var center = tile.mapToItem(home, tile.width / 2, tile.height / 2)
       return {tile: tile, x: center.x, y: center.y}
     })
     var next = Model.nearest(origin, candidates, dx, dy)
-    if (next) {
-      next.tile.forceActiveFocus()
-      var point = next.tile.mapToItem(content, 0, 0)
-      if (point.y < viewport.contentY) viewport.contentY = point.y
-      else if (point.y + next.tile.height > viewport.contentY + viewport.height) viewport.contentY = Math.min(viewport.contentHeight - viewport.height, point.y + next.tile.height - viewport.height)
-    }
+    if (next) next.tile.forceActiveFocus()
+    else if (dy < 0) focusSearch()
+    else if (dy > 0) workspaces.enter()
   }
   function handleKey(event) {
+    // Alt+1..0 / Alt+Shift+1..0 work anywhere in Home (preview / silent send),
+    // dispatched directly so they never depend on console focus. While a tab
+    // label is being edited they are left unaccepted and do nothing.
+    var global = WorkspaceModel.homeKey(event, {renaming: workspaces.renamingId > 0})
+    if (global) { workspaces.globalAction(global); event.accepted = true; return }
+    // Tab (from search or the app grid) enters the workspace console.
+    if (event.key === Qt.Key_Tab && event.modifiers === Qt.NoModifier && !notifications.activeFocus && !hardware.activeFocus && !workspaces.activeFocus && !themePopup.opened) {
+      workspaces.enter(); event.accepted = true; return
+    }
     if (event.key === Qt.Key_F && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier)) {
       if (!event.isAutoRepeat && controller) { flushFilter(); controller.toggleHome() }
       event.accepted = true
     } else if (event.key === Qt.Key_Escape) {
-      if (notifications.confirmingClear) notifications.reset()
-      else if (editing) editing = false
-      else if (query) { applyFilter.stop(); search.text = ""; menu.setFilter("") }
+      if (themePopup.opened) themePopup.close()
+      else if (hardware.closeSettings()) {}
+      else if (notifications.confirmingClear) notifications.reset()
+      else if (query) clearQuery()
       else if (allApps) menu.setActiveMenu("root", false)
       else menu.cancel()
       event.accepted = true
     } else if (event.key === Qt.Key_Slash && !search.activeFocus) { focusSearch(); event.accepted = true }
-    else if (event.key === Qt.Key_Delete && focusedTile && focusedTile.rowIndex >= 0) {
+    else if (event.key === Qt.Key_Delete && focusedTile && focusedTile.activeFocus && focusedTile.rowIndex >= 0) {
       var id = focusedTile.resultId
       flushFilter()
       var index = menu.diceyControlIndex(id)
@@ -153,8 +218,8 @@ FocusScope {
     if (action.indexOf("notifications:") === 0) {
       var name = action.slice(14)
       if (name === "view") {
-        applyFilter.stop(); search.text = ""; menu.setFilter(""); menu.setActiveMenu("root", false)
-        Qt.callLater(function() { viewport.contentY = Math.max(0, Math.min(board.y, viewport.contentHeight - viewport.height)); notifications.focusFeed() })
+        clearQuery(); menu.setActiveMenu("root", false)
+        Qt.callLater(function() { notifications.focusFeed() })
       }
       return notifications.action(name)
     }
@@ -162,11 +227,14 @@ FocusScope {
     if (action === "storage") return metrics.tools && metrics.tools.ncdu ? launch(["omarchy", "launch", "tui", "ncdu", Quickshell.env("HOME")]) : launch(["uwsm-app", "--", "xdg-open", Quickshell.env("HOME")])
     if (action === "network") { menu.openRoute("setup.network"); return "ok" }
     if (action === "appearance") { menu.openRoute("style.theme"); return "ok" }
-    if (action === "lock") { menu.openRoute("system.lock"); return "ok" }
-    if (action === "quiet") { Quickshell.execDetached(["omarchy", "toggle", "notification", "silencing"]); return "ok" }
-    if (action === "wifi" && metrics.wifi !== null && metrics.wifi !== undefined) { Quickshell.execDetached(["nmcli", "radio", "wifi", metrics.wifi ? "off" : "on"]); return "ok" }
-    if (action === "focus") return controller.focusControl("toggle")
-    if (action === "focus:reset") return controller.focusControl("reset")
+    if (action === "theme") { themePopup.open(); return "ok" }
+    if (action === "theme:cycle") return services.cycleTheme(1) ? "ok" : "unavailable"
+    if (action.indexOf("theme:set:") === 0) return services.setGlobalTheme(action.slice(10)) ? "ok" : "unavailable"
+    if (action === "glass") return controller ? controller.toggleGlass() : "unavailable"
+    if (action === "telemetry") { services.paused = !services.paused; return services.paused ? "paused" : "live" }
+    if (action.indexOf("hardware:temp:") === 0) return hardware.setTempUnit(action.slice(14))
+    if (action.indexOf("hardware:poll:") === 0) return hardware.setPollInterval(Number(action.slice(14)))
+    if (action.indexOf("ws:") === 0) return workspaceAction(action.slice(3))
     if (action === "media:cycle") return services.cyclePlayer() ? "ok" : "unavailable"
     if (action.indexOf("player:") === 0) { services.selectedPlayer = action.slice(7); return "ok" }
     if (/^media:seek:\d+(\.\d+)?$/.test(action)) return services.seek(Number(action.slice(11))) ? "ok" : "unavailable"
@@ -174,13 +242,32 @@ FocusScope {
     if (action === "mute" && metrics.audio && metrics.audio.available) { services.mute(); return "ok" }
     return "unavailable"
   }
+  // ws:select:<id> · ws:label:<id>:<text> · ws:<json request> (queued; the
+  // reply lands in inspect().home.workspaces.lastResult).
+  function workspaceAction(rest) {
+    var label = /^label:([1-9][0-9]{0,3}):([\s\S]*)$/.exec(rest)
+    if (label) return controller && controller.setWorkspaceLabel ? controller.setWorkspaceLabel(Number(label[1]), label[2]) : workspaces.setLabel(Number(label[1]), label[2])
+    var select = /^select:([1-9][0-9]{0,3})$/.exec(rest)
+    if (select) return workspaces.selectWorkspace(Number(select[1])) ? "ok" : "unavailable"
+    if (rest === "enter") return workspaces.enter() ? "ok" : "unavailable"
+    var request = null
+    try { request = JSON.parse(rest) } catch (error) { return "invalid" }
+    if (!request || typeof request !== "object" || Array.isArray(request) || typeof request.op !== "string") return "invalid"
+    var args = {}
+    for (var key in request) if (key !== "op" && key !== "rid") args[key] = request[key]
+    var rid = workspaces.act(request.op, args, false)
+    return rid > 0 ? "queued:" + rid : "unavailable"
+  }
   function inspect() {
-    return {active: active, native: true, sampling: services.active, ready: !!metrics.memory,
+    return {active: active, native: true, sampling: services.sampling, ready: !!metrics.memory,
       pinnedCount: Model.tileIds.length - (controller ? controller.hiddenTiles.length : 0), editing: editing,
       metrics: metrics, player: services.player ? {name: services.player.identity, dbusName: services.player.dbusName,
         title: services.player.trackTitle, artist: services.player.trackArtist, playing: services.player.isPlaying,
         canSeek: services.player.canSeek, canPlayPause: services.player.canTogglePlaying,
-        position: services.player.position, length: services.player.length} : null,
+        position: services.player.position, length: services.player.length,
+        shuffle: services.player.shuffleSupported ? services.player.shuffle : null,
+        loop: services.player.loopSupported ? services.loopName(services.player.loopState) : null,
+        canControl: services.player.canControl, canRaise: services.player.canRaise} : null,
       playerCount: services.players.length, resultsCount: results.length, navigationCount: visibleTiles().length,
       focusedTile: focusedTile ? focusedTile.tileId || "result:" + focusedTile.rowIndex : "",
       input: search.text, appliedQuery: menu ? menu.filterText : "", inputPending: applyFilter.running,
@@ -188,8 +275,38 @@ FocusScope {
       liveResultDelegates: resultDelegateCount(),
       appIcons: loadedIcons(),
       notificationView: {focused: notifications.activeFocus, confirmingClear: notifications.confirmingClear, unreadOnly: notifications.unreadOnly, width: notifications.width, height: notifications.height, feed: notifications.inspectFeed()},
-      geometry: {width: width, height: height, viewportHeight: viewport.height, dashboardHeight: board.height, tileUnit: unit}}
+      geometry: {width: width, height: height, viewportHeight: board.height, dashboardHeight: board.height, tileUnit: appGrid.cellHeight,
+        columns: [leftColumn.width, middleColumn.width, hardware.width]},
+      media: {height: media.height, fixedHeight: media.fixedHeight, playing: media.playing, hasPlayer: media.hasPlayer,
+        vinylRunning: media.vinylRunning, sinkName: metrics.audio ? metrics.audio.sinkName || "" : "", sinkShown: media.width >= Style.space(300),
+        width: media.width, notificationsY: notificationCard.y},
+      workspaces: workspaces.inspect(),
+      tokens: {fg: hex(fg), bg: hex(bg), accent: hex(Commons.Color.accent), sand: hex(sand), stageFill: hex(opaque(stageFill)),
+        cardFill: hex(opaque(cardFill)), panelFill: hex(opaque(panelFill)), muted: hex(muted), dim: hex(dim),
+        contrast: {sandStage: WorkspaceModel.contrast(sand, opaque(stageFill)), fgCard: WorkspaceModel.contrast(fg, opaque(cardFill)),
+          mutedCard: WorkspaceModel.contrast(muted, opaque(cardFill)), fgPanel: WorkspaceModel.contrast(fg, opaque(panelFill))}},
+      glassMode: glassMode, wallpaper: {path: wallpaperPath, ready: wallpaperReady, revision: services.wallpaperRevision},
+      theme: {current: services.currentTheme, count: services.themes.length, pending: services.pendingTheme},
+      telemetry: {paused: services.paused, interval: services.pollInterval, history: services.cpuHistory.length, tempUnit: hardware.tempUnit},
+      apps: {shown: gridState.items.length, total: gridState.total, calculator: calculator ? calculator.label : "",
+        columns: gridShape.columns, rows: gridShape.rows, cap: appCap, counter: matchCounter.text},
+      overflowY: overflowY(), overflow: overflowReport()}
   }
+  // Real layout overflow: any visible child of the page, the board or a column
+  // that ends past its container (or the page's laid-out content not fitting).
+  function overflowReport() {
+    var out = [], containers = [[layout, "layout"], [board, "board"], [leftColumn, "left"], [middleColumn, "middle"]]
+    for (var i = 0; i < containers.length; i++) {
+      var box = containers[i][0]
+      for (var j = 0; j < box.children.length; j++) {
+        var child = box.children[j]
+        if (!child.visible || child.height <= 0) continue
+        if (child.y < -1 || child.y + child.height > box.height + 1) out.push(containers[i][1] + ":" + j + ":" + Math.round(child.y + child.height - box.height))
+      }
+    }
+    return out
+  }
+  function overflowY() { return overflowReport().length > 0 }
 
   Timer { id: applyFilter; interval: 35; onTriggered: home.flushFilter() }
   Connections {
@@ -200,318 +317,587 @@ FocusScope {
     target: home.menu ? home.menu.appLibrary : null
     function onAppsChanged() { home.iconRevision++ }
   }
-  HomeServices { id: services; active: home.active && !home.resultsMode }
+  HomeServices {
+    id: services
+    active: home.active
+    pollInterval: home.controller && home.controller.pollInterval !== undefined ? Model.pollInterval(home.controller.pollInterval) : 1.2
+  }
   SystemClock { id: clock; precision: SystemClock.Seconds }
-  component Heading: Column {
-    property string title
-    property string subtitle
-    spacing: Style.space(3)
-    Text { text: parent.title; color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.heading }
-    Text { text: parent.subtitle; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption }
+
+  component Label: Text {
+    textFormat: Text.PlainText
+    elide: Text.ElideRight
+    color: home.fg
+    font.family: Style.font.menuFamily
+    font.pixelSize: Style.font.caption
   }
-  component Tile: HomeTile {
-    home: paneOwner
-    editing: home.editing
-    pinned: home.isPinned(tileId)
-    visible: home.shows(tileId)
-    Layout.fillWidth: true
-    Layout.preferredHeight: home.unit
-    onPinRequested: if (home.controller) home.controller.toggleTile(tileId)
-  }
-  Rectangle { anchors.fill: parent; color: Color.menu.background; MouseArea { anchors.fill: parent; onClicked: home.focusSearch() } }
-  Flickable {
-    id: viewport
-    anchors.fill: parent
-    anchors.margins: Style.space(home.width < Style.space(600) ? 20 : 40)
-    anchors.bottomMargin: Style.space(55)
-    contentWidth: width
-    contentHeight: content.height
+  component Card: Rectangle {
+    id: card
+    color: home.cardFill
+    radius: Style.space(11)
+    border.width: Style.spacing.hairline
+    border.color: home.hairline
     clip: true
-    boundsBehavior: Flickable.StopAtBounds
-    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-    Column {
-      id: content
-      width: viewport.width
-      spacing: Style.space(10)
-      RowLayout {
-        width: parent.width
-        height: Style.space(32)
-        Text { visible: home.width >= Style.space(780); text: "DICEY / DESKTOP EXPERIENCE"; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; Layout.fillWidth: true }
-        HomeButton { text: home.allApps ? "Home tiles" : "All apps"; onClicked: home.menu.setActiveMenu(home.allApps ? "root" : "apps", false) }
-        HomeButton { text: home.editing ? "Done" : "Edit tiles"; visible: !home.resultsMode; onClicked: home.editing = !home.editing }
-        HomeButton { text: "Restore tiles"; visible: home.editing; onClicked: home.controller.restoreTiles() }
-        HomeButton { text: home.width < Style.space(780) ? "Launcher" : "Launcher  Ctrl+Shift+F"; onClicked: { home.flushFilter(); home.controller.toggleHome() } }
-      }
-      RowLayout {
-        width: parent.width
-        height: Style.space(88)
-        Column {
-          Layout.fillWidth: true
-          Text { text: Qt.formatDateTime(clock.date, "dddd, d MMMM").toUpperCase(); color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption }
-          Text { text: "Dicey Home."; color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.displayLarge * (home.width < Style.space(600) ? 1.2 : 1.8); font.weight: Font.Light; font.letterSpacing: -Style.space(2) }
-        }
-        Plugin.Profile { id: portrait; visible: home.width >= Style.space(600); width: implicitWidth; height: implicitHeight }
-      }
-      TextField {
-        id: search
-        width: parent.width
-        height: Style.space(52)
-        text: ""
-        onTextEdited: applyFilter.restart()
-        placeholderText: "Search apps, commands, web, or calculate…"
-        color: Color.menu.text
-        placeholderTextColor: home.muted
-        font.family: Style.font.menuFamily
-        font.pixelSize: Style.font.heading
-        leftPadding: Style.space(20)
-        rightPadding: Style.space(20)
-        selectByMouse: true
-        background: Rectangle { color: Util.alpha(Color.menu.text, 0.035); radius: Math.min(Style.cornerRadius, Style.space(4)); border.width: Style.spacing.hairline; border.color: search.activeFocus ? Commons.Color.accent : Util.alpha(Color.menu.text, 0.18) }
-        Keys.onPressed: function(event) {
-          if (event.key === Qt.Key_Down) { home.navigate(0, 1); event.accepted = true }
-          else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            home.flushFilter()
-            if (home.resultsMode && home.results.length) home.menu.diceyActivateControlRow(home.results[0].itemId, false)
-            event.accepted = true
-          }
-          else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_F && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier))) home.handleKey(event)
-        }
-      }
-      Column {
-        id: resultsColumn
-        visible: home.resultsMode
-        width: parent.width
-        spacing: Style.space(14)
-        Heading { id: resultsHeading; title: home.query ? "Matches" : "Applications"; subtitle: home.results.length + " results · Enter opens the first match" }
-        GridView {
-          id: resultGrid
-          width: parent.width
-          height: Math.max(Style.space(180), viewport.height - resultsColumn.y - resultsHeading.height - parent.spacing)
-          readonly property int tileColumns: Math.max(1, Math.floor(width / Style.space(230)))
-          cellWidth: width / tileColumns
-          cellHeight: home.unit + home.gap
-          model: home.resultsMode ? home.results : []
-          reuseItems: true
-          cacheBuffer: cellHeight
-          clip: true
-          boundsBehavior: Flickable.StopAtBounds
-          ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-          delegate: HomeTile {
-              required property var modelData
-              property bool pooled: false
-              width: resultGrid.cellWidth - home.gap
-              height: home.unit
-              visible: !pooled
-              GridView.onPooled: pooled = true
-              GridView.onReused: pooled = false
-              home: paneOwner
-              rowIndex: modelData.index
-              resultId: modelData.itemId
-              title: modelData.label
-              caption: modelData.kind
-              detail: modelData.detail
-              glyph: modelData.kind === "calculator" ? modelData.label : modelData.kind === "app" ? "▣" : "↗"
-              iconSource: modelData.kind === "app" ? home.resolveIcon(modelData.appIcon) : ""
-              onActivated: home.activateResult(modelData.itemId)
-          }
-        }
-        Text { visible: home.results.length === 0; text: "No matches. Try another query."; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.body }
-      }
-      Flow {
-        id: board
-        visible: !home.resultsMode
-        width: parent.width
-        spacing: Style.space(24)
-        NotificationCenter {
-          id: notifications
-          width: home.groupWidth(0)
-          feedHeight: home.unit * 3.3
-          onRevealRequested: function(control) {
-            var point = control.mapToItem(content, 0, 0)
-            if (point.y < viewport.contentY) viewport.contentY = point.y
-            else if (point.y + control.height > viewport.contentY + viewport.height)
-              viewport.contentY = Math.max(0, Math.min(viewport.contentHeight - viewport.height, point.y + control.height - viewport.height))
-          }
-        }
-        Column {
-          width: home.groupWidth(1)
-          spacing: Style.space(12)
-          visible: home.groupVisible(["activity", "network", "storage"])
-          Heading { title: "The machine"; subtitle: "02 / A LITTLE PULSE" }
-          GridLayout {
-            width: parent.width; columns: 2; rowSpacing: home.gap; columnSpacing: home.gap
-            Tile {
-              id: activityTile
-              tileId: "activity"; title: "Open btop ↗"; caption: "BTOP / LIVE ACTIVITY"; Layout.columnSpan: 2
-              detail: home.metrics.processes ? home.metrics.processes + " processes" : "Sampling…"
-              Layout.preferredHeight: home.unit * 2 + home.gap
-              tileColor: Commons.Color.accent; foreground: home.onAccent
-              enabled: !!(home.metrics.tools && home.metrics.tools.btop)
-              onActivated: home.runAction("activity")
-              Column {
-                anchors.fill: parent
-                spacing: Style.space(7)
-                RowLayout {
-                  width: parent.width
-                  Text { text: home.metrics.cpu === null || home.metrics.cpu === undefined ? "—" : Math.round(home.metrics.cpu) + "%"; color: activityTile.foreground; font.family: Style.font.menuFamily; font.pixelSize: Style.font.displayLarge * 1.6; Layout.fillWidth: true }
-                  Text { text: (home.metrics.cores ? home.metrics.cores.length + " THREADS" : "CPU") + "\n" + (home.metrics.temperature === null || home.metrics.temperature === undefined ? "—" : home.metrics.temperature + "°C"); color: activityTile.foreground; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; horizontalAlignment: Text.AlignRight }
-                }
-                Canvas {
-                  id: cpuChart
-                  width: parent.width; height: Math.max(Style.space(24), activityTile.height * 0.18)
-                  property var values: services.cpuHistory
-                  property color lineColor: activityTile.foreground
-                  onValuesChanged: requestPaint()
-                  onLineColorChanged: requestPaint()
-                  onWidthChanged: requestPaint()
-                  onPaint: {
-                    var ctx = getContext("2d"); ctx.reset()
-                    if (values.length < 2) return
-                    ctx.strokeStyle = lineColor; ctx.lineWidth = 1.5; ctx.beginPath()
-                    for (var i = 0; i < values.length; i++) { var x = i * width / (values.length - 1), y = height - values[i] * height / 100; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y) }
-                    ctx.stroke()
-                  }
-                }
-                Repeater {
-                  model: 3
-                  RowLayout {
-                    required property int index
-                    width: parent.width
-                    readonly property real usage: index < 2 ? (home.metrics.cores && home.metrics.cores[index] !== null && isFinite(home.metrics.cores[index]) ? Number(home.metrics.cores[index]) : 0) : (home.metrics.memory && home.metrics.memory.total ? home.metrics.memory.used * 100 / home.metrics.memory.total : 0)
-                    Text { text: index < 2 ? "CPU " + index : "MEM"; color: activityTile.foreground; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; Layout.preferredWidth: Style.space(45) }
-                    Row {
-                      Layout.fillWidth: true
-                      spacing: Style.space(2)
-                      Repeater { model: 28; Rectangle { required property int index; width: Math.max(1, (parent.width - Style.space(2) * 27) / 28); height: Style.space(6); color: activityTile.foreground; opacity: index * 100 / 28 < parent.parent.usage ? 1 : 0.18 } }
-                    }
-                    Text { text: parent.index < 2 ? Math.round(parent.usage) + "%" : Model.bytes(home.metrics.memory ? home.metrics.memory.used : null); color: activityTile.foreground; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; Layout.preferredWidth: Style.space(65); horizontalAlignment: Text.AlignRight }
-                  }
-                }
-              }
-            }
-            Tile {
-              tileId: "network"; title: home.metrics.network ? home.metrics.network.interface || "Offline" : "Network"; caption: "TRAFFIC"; Layout.preferredHeight: home.unit * 1.25
-              onActivated: home.runAction("network")
-              Column {
-                anchors.fill: parent; spacing: Style.space(8)
-                Text { text: "↓ " + Model.bytes(home.metrics.network ? home.metrics.network.rx : null, "/s"); color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.subtitle }
-                Text { text: "↑ " + Model.bytes(home.metrics.network ? home.metrics.network.tx : null, "/s"); color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption }
-              }
-            }
-            Tile {
-              tileId: "storage"; title: "Home filesystem"; caption: "STORAGE"; Layout.preferredHeight: home.unit * 1.25
-              tileColor: Color.menu.text; foreground: Color.menu.background
-              onActivated: home.runAction("storage")
-              Column {
-                anchors.fill: parent; spacing: Style.space(10)
-                Text { text: Model.bytes(home.metrics.storage ? home.metrics.storage.free : null); color: parent.parent.parent.foreground; font.family: Style.font.menuFamily; font.pixelSize: Style.font.heading }
-                Text { text: "FREE"; color: Color.menu.background; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption }
-              }
-            }
-          }
-        }
-        Column {
-          width: home.groupWidth(2)
-          spacing: Style.space(12)
-          visible: home.groupVisible(["media", "volume", "focus"])
-          Heading { title: "In the flow"; subtitle: "03 / SET THE PACE" }
-          GridLayout {
-            width: parent.width; columns: 2; rowSpacing: home.gap; columnSpacing: home.gap
-            Tile {
-              id: mediaTile
-              tileId: "media"; title: services.player ? services.player.identity : "MPRIS"; caption: services.player && services.player.isPlaying ? "NOW PLAYING" : "MEDIA"
-              Layout.columnSpan: 2; Layout.preferredHeight: home.unit * 3 + home.gap * 2
-              interactive: false
-              Column {
-                anchors.fill: parent
-                spacing: Style.space(6)
-                Rectangle {
-                  width: parent.width; height: Math.min(Style.space(125), parent.height * 0.4)
-                  color: Qt.tint(Color.menu.background, Util.alpha(Commons.Color.accent, 0.07)); clip: true
-                  Repeater { model: 4; Rectangle { required property int index; anchors.centerIn: parent; width: Style.space(42 + index * 34); height: width; radius: width / 2; color: "transparent"; border.width: Style.spacing.hairline; border.color: Util.alpha(Commons.Color.accent, 0.3 + index * 0.15) } }
-                  Image { anchors.fill: parent; source: services.active && services.player ? services.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: status === Image.Ready }
-                }
-                Text { width: parent.width; text: services.player ? services.player.trackTitle || "Untitled track" : "Nothing playing"; textFormat: Text.PlainText; color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.heading; elide: Text.ElideRight }
-                Text { width: parent.width; text: services.player ? services.player.trackArtist || services.player.identity : "Start a media player to connect."; textFormat: Text.PlainText; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; elide: Text.ElideRight }
-                Row {
-                  anchors.horizontalCenter: parent.horizontalCenter
-                  spacing: Style.space(10)
-                  HomeButton { text: "|‹"; Accessible.name: "Previous track"; enabled: services.player && services.player.canGoPrevious; onClicked: services.media("previous") }
-                  HomeButton { text: services.player && services.player.isPlaying ? "Ⅱ" : "▷"; Accessible.name: "Play or pause"; enabled: services.player && services.player.canTogglePlaying; onClicked: services.media("playPause") }
-                  HomeButton { text: "›|"; Accessible.name: "Next track"; enabled: services.player && services.player.canGoNext; onClicked: services.media("next") }
-                  HomeButton { text: "↻"; Accessible.name: "Cycle media source"; enabled: services.players.length > 1; onClicked: services.cyclePlayer() }
-                }
-                HomeSlider {
-                  width: parent.width
-                  from: 0; to: services.player && services.player.lengthSupported ? Math.max(1, services.player.length) : 1
-                  value: services.player && services.player.positionSupported ? services.player.position : 0
-                  enabled: services.player && services.player.canSeek && services.player.positionSupported && services.player.lengthSupported
-                  Accessible.name: "Media position"
-                  onMoved: services.seek(value)
-                }
-                Text { text: services.player ? Model.elapsed(services.player.position) + " / " + (services.player.lengthSupported ? Model.elapsed(services.player.length) : "—") : "— / —"; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption }
-              }
-            }
-            Tile {
-              tileId: "volume"; title: "Output volume"; caption: "AUDIO"; interactive: false; Layout.preferredHeight: home.unit * 1.3
-              Column {
-                anchors.fill: parent
-                spacing: Style.space(5)
-                RowLayout {
-                  width: parent.width
-                  Text { text: home.metrics.audio && home.metrics.audio.available ? home.metrics.audio.volume + "%" : "No output"; color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.heading; Layout.fillWidth: true }
-                  HomeButton { text: home.metrics.audio && home.metrics.audio.muted ? "Unmute" : "Mute"; enabled: !!(home.metrics.audio && home.metrics.audio.available); onClicked: services.mute() }
-                }
-                HomeSlider {
-                  width: parent.width; from: 0; to: 100; stepSize: 1
-                  value: home.metrics.audio ? Math.min(100, home.metrics.audio.volume) : 0
-                  enabled: !!(home.metrics.audio && home.metrics.audio.available)
-                  Accessible.name: "Output volume"
-                  onPressedChanged: if (!pressed && enabled) services.volume(value)
-                  Keys.onReleased: function(event) { if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) services.volume(value) }
-                }
-              }
-            }
-            Tile {
-              tileId: "focus"; title: "Focus session"; caption: "FOCUS"; interactive: false; Layout.preferredHeight: home.unit * 1.3
-              tileColor: Qt.tint(Color.menu.background, Util.alpha(Commons.Color.accent, 0.12))
-              Column {
-                anchors.fill: parent; spacing: Style.space(6)
-                Text { text: home.controller ? Model.elapsed(home.controller.focusRemaining) : "25:00"; color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.display }
-                Row {
-                  spacing: Style.space(6)
-                  HomeButton { text: home.controller && home.controller.focusDeadline > 0 ? "Pause" : "Start"; onClicked: home.runAction("focus") }
-                  HomeButton { text: "↺"; Accessible.name: "Reset focus timer"; onClicked: home.runAction("focus:reset") }
-                }
-              }
-            }
-          }
-        }
-        Column {
-          width: home.groupWidth(3)
-          spacing: Style.space(12)
-          visible: home.groupVisible(["clock", "quiet", "wifi", "appearance", "lock"])
-          Heading { title: "Make space"; subtitle: "04 / YOUR SESSION" }
-          GridLayout {
-            width: parent.width; columns: 2; rowSpacing: home.gap; columnSpacing: home.gap
-            Tile {
-              tileId: "clock"; title: Qt.formatDateTime(clock.date, "d MMMM yyyy"); caption: Qt.formatDateTime(clock.date, "dddd"); interactive: false
-              Layout.columnSpan: 2; Layout.preferredHeight: home.unit * 1.4
-              Text { anchors.centerIn: parent; text: Qt.formatDateTime(clock.date, "HH:mm"); color: Color.menu.text; font.family: Style.font.menuFamily; font.pixelSize: Style.font.displayLarge * 1.2 }
-            }
-            Tile { tileId: "quiet"; title: "Quiet mode"; caption: home.metrics.quiet === undefined || home.metrics.quiet === null ? "UNKNOWN" : home.metrics.quiet ? "ON" : "OFF"; glyph: "☾"; enabled: home.metrics.quiet !== undefined && home.metrics.quiet !== null; onActivated: home.runAction("quiet") }
-            Tile { tileId: "wifi"; title: "Wi-Fi"; caption: home.metrics.wifi === undefined || home.metrics.wifi === null ? "UNAVAILABLE" : home.metrics.wifi ? "ON" : "OFF"; glyph: "⌁"; enabled: home.metrics.wifi !== undefined && home.metrics.wifi !== null; onActivated: home.runAction("wifi") }
-            Tile { tileId: "appearance"; title: "Appearance"; caption: "GLOBAL THEME"; glyph: "◧"; onActivated: home.runAction("appearance") }
-            Tile { tileId: "lock"; title: "Lock session"; caption: "SESSION"; glyph: "▣"; onActivated: home.runAction("lock") }
-          }
-        }
-      }
+    // Frosted-glass specular edge: a 1px top highlight inset by the radius.
+    Rectangle {
+      visible: home.glassMode
+      x: card.radius; y: Style.spacing.hairline
+      width: Math.max(0, card.width - card.radius * 2)
+      height: Style.spacing.hairline
+      color: home.specular
     }
   }
-  RowLayout {
-    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-    anchors.margins: Style.space(18)
-    Text { text: notifications.activeFocus ? "Tab controls   PgUp/PgDn feed   / search   esc close" : "↑↓←→ tiles   ↵ open   / search   esc close"; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; Layout.fillWidth: true }
-    Text { visible: home.width >= Style.space(780); text: "CONTROL PANE / LIVE SERVICES"; color: home.muted; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption }
+  component Divider: Rectangle { Layout.fillWidth: true; Layout.preferredHeight: Style.spacing.hairline; color: home.hairline }
+  // Flexible row gap: equal shares of any spare height, never below 6px.
+  component Gap: Item { Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: Style.space(6); Layout.preferredHeight: Style.space(8) }
+  component CardHead: RowLayout {
+    property string title
+    property string glyph
+    property string subtitle
+    Layout.fillWidth: true
+    spacing: Style.space(6)
+    Label { text: parent.glyph; color: home.muted; font.pixelSize: Style.font.body }
+    Label { text: parent.title; font.pixelSize: Style.font.bodySmall; font.weight: Font.DemiBold }
+    Label { text: parent.subtitle; color: home.muted; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight }
   }
+  component Pill: HomePill {
+    fill: home.cardFill
+    hairline: home.hairline
+    pillHeight: Style.space(28)
+    pillRadius: Style.space(7)
+  }
+  component Keycap: Rectangle {
+    property alias text: keyText.text
+    implicitWidth: keyText.implicitWidth + Style.space(10)
+    implicitHeight: Style.space(18)
+    width: implicitWidth; height: implicitHeight
+    radius: Style.space(4)
+    color: home.trackFill
+    border.width: Style.spacing.hairline
+    border.color: home.hairlineStrong
+    Label { id: keyText; anchors.centerIn: parent; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.3) }
+  }
+  component SmallPill: HomePill {
+    fill: home.trackFill
+    hairline: home.hairline
+    pillHeight: Style.space(24)
+    fontSize: Style.font.caption
+  }
+
+  // Backdrop: blurred live wallpaper + frosted veil (glass) or matte (solid).
+  // Keep an opaque matte fill (alpha 1 even on translucent menu themes) while
+  // the wallpaper is decoding so glass mode never flashes raw transparency.
+  Rectangle {
+    id: backdropFallback
+    objectName: "backdropFallback"
+    anchors.fill: parent
+    color: !home.glassMode ? home.bg : home.wallpaperReady ? "transparent" : Util.alpha(home.bg, 1)
+  }
+  Loader {
+    id: wallpaper
+    anchors.fill: parent
+    active: home.glassMode
+    sourceComponent: Item {
+      id: backdrop
+      readonly property bool ready: wallpaperImage.status === Image.Ready
+      // The blur kernel reaches blurMax px past its source; overscanning both
+      // the source and the effect by that much keeps transparent texels out of
+      // the visible area (no edge halo), and clip trims the overscan.
+      readonly property real overscan: 48
+      clip: true
+      Item {
+        id: wallpaperSource
+        anchors.fill: parent
+        anchors.margins: -backdrop.overscan
+        visible: false
+        clip: true
+        Image {
+          id: wallpaperImage
+          anchors.fill: parent
+          source: Util.fileUrl(home.wallpaperPath) + "?v=" + services.wallpaperRevision
+          // Constant decode cap: blurred at blurMax 48, 1280 px is visually
+          // identical to half-native and never changes across open, resize, or
+          // monitor switch — so the cached texture stays Image.Ready on Frame 0.
+          sourceSize: Qt.size(1280, 1280)
+          fillMode: Image.PreserveAspectCrop
+          asynchronous: true
+          cache: true
+        }
+      }
+      MultiEffect {
+        anchors.fill: parent
+        anchors.margins: -backdrop.overscan
+        source: wallpaperSource
+        autoPaddingEnabled: false
+        visible: wallpaperImage.status === Image.Ready
+        blurEnabled: true
+        blur: 1.0
+        blurMax: 48
+        saturation: 0.2
+      }
+      Rectangle { anchors.fill: parent; visible: wallpaperImage.status === Image.Ready; color: Util.alpha(home.bg, home.lightTheme ? 0.58 : 0.48) }
+    }
+  }
+  MouseArea { anchors.fill: parent; onClicked: home.focusSearch() }
+
+  ColumnLayout {
+    id: layout
+    anchors.fill: parent
+    anchors.leftMargin: Style.space(home.width < Style.space(1400) ? 16 : 22)
+    anchors.rightMargin: anchors.leftMargin
+    anchors.topMargin: Style.space(14)
+    anchors.bottomMargin: Style.space(10)
+    spacing: Style.space(10)
+    clip: true
+
+    // Top bar
+    RowLayout {
+      Layout.fillWidth: true
+      Layout.preferredHeight: Style.space(36)
+      spacing: Style.space(7)
+      Row {
+        Layout.fillWidth: true
+        spacing: Style.space(10)
+        clip: true
+        Label {
+          id: clockText
+          text: Qt.formatDateTime(clock.date, "HH:mm")
+          font.pixelSize: Math.round(Style.font.display * 0.88)
+          font.weight: Font.DemiBold
+          font.letterSpacing: -Style.space(0.8)
+        }
+        Label {
+          anchors.baseline: clockText.baseline
+          text: Qt.formatDateTime(clock.date, "dddd, d MMMM").toUpperCase()
+          color: home.muted
+          font.letterSpacing: Style.space(0.8)
+        }
+      }
+      Pill {
+        id: themeButton
+        text: (home.width >= Style.space(1200) ? "THEME  " : "") + (services.currentTheme || "Theme") + "  ▾"
+        leftPadding: Style.space(22)
+        lit: themePopup.opened
+        Accessible.name: "Global theme: " + (services.currentTheme || "unknown")
+        onClicked: themePopup.opened ? themePopup.close() : themePopup.open()
+        Rectangle {
+          x: Style.space(10); anchors.verticalCenter: parent.verticalCenter
+          width: Style.space(7); height: width; radius: width / 2
+          color: Commons.Color.accent
+        }
+        Popup {
+          id: themePopup
+          y: themeButton.height + Style.space(6)
+          x: themeButton.width - width
+          width: Style.space(220)
+          height: Math.min(themeList.contentHeight, Style.space(320)) + topPadding + bottomPadding
+          padding: Style.space(5)
+          closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape
+          focus: true
+          onOpened: {
+            services.refreshThemes()
+            themeList.currentIndex = Math.max(0, services.themes.indexOf(services.currentTheme))
+            themeList.positionViewAtIndex(themeList.currentIndex, ListView.Center)
+            themeList.forceActiveFocus()
+          }
+          onClosed: home.focusSearch()
+          background: Rectangle {
+            radius: Style.space(10)
+            color: Util.alpha(home.bg, 0.95)
+            border.width: Style.spacing.hairline
+            border.color: home.hairlineStrong
+          }
+          contentItem: ListView {
+            id: themeList
+            clip: true
+            model: services.themes
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: HomeScrollBar { tone: home.fg }
+            Keys.onPressed: function(event) {
+              if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                if (themeList.currentIndex >= 0) { services.setGlobalTheme(services.themes[themeList.currentIndex]); themePopup.close() }
+                event.accepted = true
+              } else if (event.key === Qt.Key_Escape) { themePopup.close(); event.accepted = true }
+            }
+            Label {
+              anchors.centerIn: parent
+              visible: !services.themes.length
+              text: "Loading themes…"
+              color: home.muted
+            }
+            delegate: Rectangle {
+              id: themeRow
+              required property string modelData
+              required property int index
+              readonly property bool current: modelData === services.currentTheme
+              width: themeList.width
+              height: Style.space(28)
+              radius: Style.space(6)
+              color: themeHover.containsMouse || themeList.currentIndex === index ? Util.alpha(home.fg, 0.08) : "transparent"
+              Accessible.role: Accessible.MenuItem
+              Accessible.name: modelData
+              Rectangle {
+                x: Style.space(9); anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(6); height: width; radius: width / 2
+                color: themeRow.current ? Commons.Color.accent : "transparent"
+                border.width: Style.spacing.hairline
+                border.color: themeRow.current ? Commons.Color.accent : home.hairlineStrong
+              }
+              Label {
+                x: Style.space(24); anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - Style.space(8)
+                text: themeRow.modelData + (themeRow.current && services.pendingTheme ? "  · applying…" : "")
+                color: themeRow.current ? Commons.Color.accent : home.fg
+                font.pixelSize: Style.font.bodySmall
+                font.weight: themeRow.current ? Font.DemiBold : Font.Normal
+              }
+              MouseArea {
+                id: themeHover
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { services.setGlobalTheme(themeRow.modelData); themePopup.close() }
+              }
+            }
+          }
+        }
+      }
+      Pill {
+        text: home.glassMode ? "Glass: On" : "Glass: Off"
+        lit: home.glassMode
+        Accessible.name: home.glassMode ? "Switch to solid background" : "Switch to translucent glass background"
+        onClicked: if (home.controller) home.controller.toggleGlass()
+      }
+      Pill {
+        readonly property bool showKeys: home.width >= Style.space(1100)
+        text: "Overwhelmed?"
+        rightPadding: showKeys ? overwhelmedKeys.width + Style.space(15) : Style.space(9)
+        Accessible.name: "Switch to the compact launcher"
+        onClicked: { home.flushFilter(); if (home.controller) home.controller.toggleHome() }
+        // Shortcut keycap, styled like the search bar's "/" badge.
+        Keycap {
+          id: overwhelmedKeys
+          visible: parent.showKeys
+          anchors.right: parent.right; anchors.rightMargin: Style.space(6)
+          anchors.verticalCenter: parent.verticalCenter
+          text: "Ctrl+Shift+F"
+        }
+      }
+      Plugin.Profile { id: portrait; Layout.leftMargin: Style.space(4); Layout.preferredWidth: Math.max(implicitWidth, Style.space(132)); Layout.preferredHeight: implicitHeight; visible: home.width >= Style.space(900) }
+    }
+
+    // Unified search
+    Rectangle {
+      Layout.fillWidth: true
+      Layout.preferredHeight: Style.space(38)
+      radius: Style.space(10)
+      color: home.glassMode ? Util.alpha(home.bg, 0.5) : Qt.tint(home.bg, Util.alpha(home.fg, 0.04))
+      border.width: Style.spacing.hairline
+      border.color: search.activeFocus ? Util.alpha(Commons.Color.accent, 0.7) : home.hairline
+      RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Style.space(12)
+        anchors.rightMargin: Style.space(8)
+        spacing: Style.space(8)
+        Label { text: "󰍉"; color: home.muted; font.pixelSize: Style.font.title }
+        TextField {
+          id: search
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          text: ""
+          onTextEdited: applyFilter.restart()
+          placeholderText: "Search apps, commands, web, or calculate…"
+          color: home.fg
+          placeholderTextColor: home.muted
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.body
+          leftPadding: 0
+          rightPadding: 0
+          verticalAlignment: TextInput.AlignVCenter
+          selectByMouse: true
+          background: null
+          Keys.onPressed: function(event) {
+            if (event.key === Qt.Key_Down) { home.navigate(0, 1); event.accepted = true }
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+              home.flushFilter()
+              if (home.resultsMode && home.results.length) home.menu.diceyActivateControlRow(home.results[0].itemId, false)
+              event.accepted = true
+            }
+            else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_F && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier))
+              || event.key === Qt.Key_Tab || WorkspaceModel.globalKey(event)) home.handleKey(event)
+          }
+        }
+        SmallPill {
+          id: calculatorBadge
+          visible: !!home.calculator
+          text: "= " + (home.calculator ? home.calculator.label : "") + "   ⧉"
+          lit: true
+          Layout.maximumWidth: Style.space(260)
+          Accessible.name: "Copy answer " + (home.calculator ? home.calculator.label : "")
+          onClicked: if (home.calculator) home.activateResult(home.calculator.itemId)
+        }
+        SmallPill { visible: home.query.length > 0; text: "Clear"; onClicked: { home.clearQuery(); home.focusSearch() } }
+        Keycap { text: "/" }
+      }
+    }
+
+    // Three-column bento filling the remaining height exactly.
+    RowLayout {
+      id: board
+      Layout.fillWidth: true
+      Layout.fillHeight: true
+      spacing: Style.space(12)
+      readonly property real usable: width - spacing * 2
+
+      // Left column: Currently Playing (fixed height in every state) above
+      // the notification hub, which takes the rest.
+      ColumnLayout {
+        id: leftColumn
+        Layout.fillHeight: true
+        Layout.preferredWidth: Math.max(Style.space(240), board.usable * 0.22)
+        Layout.maximumWidth: Layout.preferredWidth
+        spacing: Style.space(10)
+        MediaCard {
+          id: media
+          Layout.fillWidth: true
+          Layout.preferredHeight: fixedHeight
+          Layout.minimumHeight: fixedHeight
+          Layout.maximumHeight: fixedHeight
+          pane: home
+          telemetry: services
+        }
+        Card {
+          id: notificationCard
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          NotificationCenter {
+            id: notifications
+            anchors.fill: parent
+            anchors.margins: Style.space(12)
+            anchors.topMargin: Style.space(11)
+            feedHeight: Math.max(Style.space(72), height - chromeHeight)
+            pillFill: home.trackFill
+            frameFill: home.trackFill
+            hairline: home.hairline
+          }
+        }
+      }
+
+      ColumnLayout {
+        id: middleColumn
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        spacing: Style.space(10)
+
+        // Apps: borderless responsive icon grid, filtered in place by the search.
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(6)
+          RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Style.space(2)
+            Layout.rightMargin: Style.space(2)
+            Label {
+              text: home.query.trim() ? "02 / MATCHES" : home.allApps ? "02 / ALL APPS" : "02 / APPS"
+              color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.8)
+              Layout.fillWidth: true
+            }
+            Label {
+              id: matchCounter
+              color: home.muted
+              readonly property string count: home.gridState.total > home.appCap ? "top " + home.appCap + " of " + home.gridState.total
+                : home.gridState.total + (!home.resultsMode ? " apps" : home.gridState.total === 1 ? " match" : " matches")
+              // Enter acts on the first published row: the calculator answer
+              // (copied) whenever one exists, otherwise the first match.
+              text: count + (!home.resultsMode ? "" : home.calculator ? " · ↵ copies " + home.calculator.label
+                : home.gridState.total ? " · " + Model.enterHint(home.gridState.items[0]) : "")
+            }
+          }
+          Item {
+            id: appGrid
+            Layout.fillWidth: true
+            readonly property int columns: home.gridShape.columns
+            readonly property real cellWidth: width / columns
+            readonly property real iconSize: Style.space(home.tall ? 56 : 48)
+            // Fixed height with room for a two-line label, so long names wrap
+            // inside the cell instead of growing the grid or truncating early;
+            // tall screens get a looser vertical rhythm.
+            readonly property real cellHeight: iconSize + Style.space(home.tall ? 52 : 46)
+            Layout.preferredHeight: cellHeight * home.gridShape.rows
+            Repeater {
+              model: home.gridState.items
+              delegate: FocusScope {
+                id: app
+                required property var modelData
+                required property int index
+                readonly property string tileId: home.resultsMode ? "" : "app:" + (modelData.appId || "")
+                readonly property int rowIndex: home.resultsMode && modelData.index !== undefined ? modelData.index : -1
+                readonly property string resultId: modelData.itemId || ""
+                readonly property string title: Model.tileTitle(modelData)
+                // Web search: the resolved engine/browser under the title.
+                readonly property string caption: Model.tileCaption(modelData)
+                readonly property string iconSource: modelData.kind === "app" ? home.resolveIcon(modelData.appIcon) : ""
+                readonly property bool iconReady: appIcon.status === Image.Ready
+                readonly property bool defaultTarget: home.resultsMode && index === 0 && !home.calculator && search.activeFocus
+                x: (index % appGrid.columns) * appGrid.cellWidth
+                y: Math.floor(index / appGrid.columns) * appGrid.cellHeight
+                width: appGrid.cellWidth
+                height: appGrid.cellHeight
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: title + (modelData.detail ? ", " + modelData.detail : "")
+                Component.onCompleted: home.registerTile(app)
+                Component.onDestruction: home.unregisterTile(app)
+                onActiveFocusChanged: if (activeFocus) home.tileFocused(app)
+                Keys.onPressed: function(event) {
+                  if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { home.activateItem(app.modelData); event.accepted = true }
+                }
+                // Frosted hover pad: borderless at rest, a soft lifted plate under
+                // the pointer.
+                Rectangle {
+                  anchors.fill: parent
+                  anchors.margins: Style.space(2)
+                  radius: Style.space(10)
+                  color: appHover.containsMouse ? Util.alpha(home.fg, 0.065) : "transparent"
+                  border.width: appHover.containsMouse ? Style.spacing.hairline : 0
+                  border.color: home.hairline
+                  Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                MouseArea {
+                  id: appHover
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: { app.forceActiveFocus(); home.activateItem(app.modelData) }
+                }
+                Item {
+                  id: iconBox
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  y: Style.space(5) - (appHover.containsMouse ? Style.space(2) : 0)
+                  // A captioned (web-search) tile has no app icon, only the ↗
+                  // badge: a smaller badge leaves the fixed cell room for a
+                  // two-line title plus the engine caption.
+                  width: app.caption ? Math.round(appGrid.iconSize * 0.62) : appGrid.iconSize; height: width
+                  Behavior on y { NumberAnimation { duration: 120 } }
+                  Image {
+                    id: appIcon
+                    anchors.fill: parent
+                    source: app.iconSource
+                    sourceSize.width: width * Screen.devicePixelRatio
+                    sourceSize.height: height * Screen.devicePixelRatio
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
+                    visible: app.iconReady
+                  }
+                  Rectangle {
+                    anchors.fill: parent
+                    visible: !app.iconReady
+                    radius: width / 2
+                    color: home.accentSoft
+                    border.width: Style.spacing.hairline
+                    border.color: Util.alpha(Commons.Color.accent, 0.4)
+                    Label {
+                      anchors.centerIn: parent
+                      text: app.modelData.kind === "web-search" || app.modelData.kind === "web-result" ? "↗" : app.modelData.kind === "app" ? app.title.charAt(0).toUpperCase() : "›"
+                      color: Commons.Color.accent
+                      font.pixelSize: app.caption ? Style.font.body : Style.font.heading
+                      font.weight: Font.DemiBold
+                    }
+                  }
+                }
+                Rectangle {
+                  readonly property bool highlighted: app.activeFocus || app.defaultTarget
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  y: iconBox.y + iconBox.height + Style.space(5)
+                  width: Math.min(appLabel.width + Style.space(14), parent.width - Style.space(4))
+                  height: appLabel.height + Style.space(4)
+                  radius: Style.space(6)
+                  color: highlighted ? Util.alpha(home.fg, 0.12) : "transparent"
+                  border.width: highlighted ? Style.spacing.hairline : 0
+                  border.color: app.activeFocus ? Commons.Color.accent : home.hairlineStrong
+                  Label {
+                    id: appLabel
+                    objectName: "tileTitle"
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, app.width - Style.space(app.caption ? 8 : 18))
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    lineHeight: 0.92
+                    text: app.title
+                    color: parent.highlighted || appHover.containsMouse ? home.fg : home.soft
+                    font.pixelSize: Math.round(Style.font.caption * 1.05)
+                  }
+                }
+                Label {
+                  id: tileCaption
+                  objectName: "tileCaption"
+                  visible: !!app.caption
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  y: iconBox.y + iconBox.height + Style.space(5) + appLabel.height + Style.space(5)
+                  width: Math.min(implicitWidth, app.width - Style.space(14))
+                  horizontalAlignment: Text.AlignHCenter
+                  elide: Text.ElideRight
+                  text: app.caption
+                  color: home.muted
+                  font.pixelSize: home.tiny
+                }
+              }
+            }
+            Label {
+              anchors.centerIn: parent
+              visible: home.gridState.items.length === 0
+              text: home.calculator ? "No app matches · Enter copies " + home.calculator.label
+                : home.resultsMode ? "No matches. Try another query." : "Loading applications…"
+              color: home.muted
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+        }
+
+        // 04 / WORKSPACES fills everything below the app grid.
+        WorkspaceConsole {
+          id: workspaces
+          objectName: "workspaces"
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          pane: home
+          controller: home.controller
+          dragLayer: overlay
+        }
+      }
+
+      HardwareConsole {
+        id: hardware
+        Layout.fillHeight: true
+        Layout.preferredWidth: Math.max(Style.space(360), board.usable * 0.34)
+        Layout.maximumWidth: Layout.preferredWidth
+        pane: home
+        telemetry: services
+        controller: home.controller
+      }
+    }
+
+    // Footer
+    RowLayout {
+      Layout.fillWidth: true
+      Layout.preferredHeight: Style.space(16)
+      Label {
+        Layout.fillWidth: true
+        color: home.muted
+        font.pixelSize: home.tiny
+        text: workspaces.activeFocus || workspaces.renamingId ? workspaces.hint()
+          : notifications.activeFocus ? "Tab controls  ·  PgUp/PgDn feed  ·  / search  ·  esc close"
+          : hardware.processFocused ? "↑↓ / PgUp·PgDn processes  ·  ↵ btop  ·  / search  ·  esc close"
+          : "↑↓←→ apps  ·  ↵ open  ·  / search  ·  Tab workspaces  ·  Alt+1–0 preview  ·  esc close"
+      }
+      Label { visible: home.width >= Style.space(780); text: "CONTROL PANE / LIVE SERVICES"; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.6) }
+    }
+  }
+
+  // Top layer for transient chrome that crosses cards (workspace drag proxy).
+  Item { id: overlay; anchors.fill: parent; z: 100 }
 }

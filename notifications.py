@@ -92,14 +92,19 @@ def snapshot(state):
         warning = warning or len(ordered) > MAX_FILES
         ordered = ordered[:MAX_FILES]
         dnd = None
-        try:
-            value = read_json(state / "notifications.json").get("dnd")
+        # The current host keeps DND in notifications/quiet.json; older builds
+        # used notifications.json.
+        for name in ("notifications/quiet.json", "notifications.json"):
+            try:
+                value = read_json(state / name).get("dnd")
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError, UnicodeError):
+                warning = True
+                continue
             if isinstance(value, bool):
                 dnd = value
-        except FileNotFoundError:
-            pass
-        except (OSError, ValueError, UnicodeError):
-            warning = True
+                break
         return {"ready": True, "rows": ordered, "dnd": dnd, "warning": warning, "error": ""}
     except (OSError, ValueError):
         return {"ready": False, "rows": [], "dnd": None, "warning": False,

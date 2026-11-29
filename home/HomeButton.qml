@@ -12,9 +12,9 @@ Button {
   opacity: enabled ? 1 : 0.4
   background: Rectangle {
     radius: Math.min(Style.cornerRadius, Style.space(4))
-    color: button.accented ? Commons.Color.accent : Util.alpha(Color.menu.text, button.hovered || button.activeFocus ? 0.12 : 0.045)
+    color: button.accented ? Commons.Color.accent : Util.alpha(Commons.Color.menu.text, button.hovered || button.activeFocus ? 0.12 : 0.045)
     border.width: Style.spacing.hairline
-    border.color: button.activeFocus ? Commons.Color.accent : Util.alpha(Color.menu.text, 0.18)
+    border.color: button.activeFocus ? Commons.Color.accent : Util.alpha(Commons.Color.menu.text, 0.18)
   }
   contentItem: Text {
     id: label
@@ -24,6 +24,6 @@ Button {
     font.pixelSize: Style.font.caption
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
-    color: Color.menu.text
+    color: Commons.Color.menu.text
   }
 }
