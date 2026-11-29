@@ -94,11 +94,11 @@ re-clone/migrate if needed. This is a one-time correction, not a release policy.
 `preview.png` (1600x900, 16:9) is the marketplace card/detail image; the
 marketplace accepts a root `preview.png|jpg|jpeg|webp|avif` up to 40 MP and
 50 MB, cover-crops cards (about 720 px) and fits detail views within 1600 px.
-`docs/screenshots/*.png` (1920x1080, plus a small bar-icon strip) illustrate
+`docs/screenshots/*.png` (1920x1080) illustrate
 the README. They show the resting dashboard (02 / COMMANDS) in solid and glass
 mode, the Install
 submenu, a hosted follow-up picker, search, All apps with the uninstall
-confirmation and the bar icon's unread/read/DND states, all captured back to
+confirmation, all captured back to
 back so the clock and data agree.
 
 They are rendered offscreen from this repository's QML in a separate
@@ -108,7 +108,8 @@ generated sample track on a private D-Bus session, and the app grid uses a
 fixed set of stock desktop entries. Activity readings are real but anonymous.
 The 2026-11-29 capture runs on a private D-Bus session with no media player,
 replaces the top-process list with placeholders and draws 04 / WORKSPACES from
-`tests/fixtures/hypr/dual-stacked.json`. The glass shot blurs the stock
+`tests/fixtures/hypr/dual-stacked.json`. Its notification card reads a
+substituted in-memory store of synthetic rows (no host files or IPC). The glass shot blurs the stock
 `themes/last-horizon/backgrounds/4-new-horizons.jpg`, never the session wallpaper.
 For the 2026-11-25 capture, `Color.*` theme references were qualified as
 `Commons.Color.*` in the temporary render copy only (see the README's known
