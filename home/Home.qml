@@ -387,7 +387,7 @@ FocusScope {
       resultPublications: menu ? menu.diceyControlPublishCount : 0,
       liveResultDelegates: resultDelegateCount(),
       appIcons: loadedIcons(),
-      notificationView: {focused: notifications.activeFocus, confirmingClear: notifications.confirmingClear, unreadOnly: notifications.unreadOnly, width: notifications.width, height: notifications.height, feed: notifications.inspectFeed()},
+      notificationView: {focused: notifications.activeFocus, confirmingClear: notifications.confirmingClear, width: notifications.width, height: notifications.height, feed: notifications.inspectFeed()},
       geometry: {width: width, height: height, viewportHeight: board.height, dashboardHeight: board.height, tileUnit: appGrid.cellHeight,
         columns: [leftColumn.width, middleColumn.width, hardware.width]},
       media: {height: media.height, fixedHeight: media.fixedHeight, playing: media.playing, hasPlayer: media.hasPlayer,
@@ -778,7 +778,7 @@ FocusScope {
       readonly property real usable: width - spacing * 2
 
       // Left column: Currently Playing (fixed height in every state) above
-      // the notification hub, which takes the rest.
+      // the notification card, which takes the rest.
       ColumnLayout {
         id: leftColumn
         Layout.fillHeight: true
@@ -806,7 +806,10 @@ FocusScope {
             feedHeight: Math.max(Style.space(72), height - chromeHeight)
             pillFill: home.trackFill
             frameFill: home.trackFill
+            pinFill: home.opaque(home.trackFill)
             hairline: home.hairline
+            onLaunchRequested: function(command) { home.launch(command) }
+            onCloseRequested: home.menu.cancel()
           }
         }
       }
@@ -1182,7 +1185,7 @@ FocusScope {
         color: home.muted
         font.pixelSize: home.tiny
         text: workspaces.activeFocus || workspaces.renamingId ? workspaces.hint()
-          : notifications.activeFocus ? "Tab controls  ·  PgUp/PgDn feed  ·  / search  ·  esc close"
+          : notifications.activeFocus ? "↑↓ select  ·  ←→ close/open group  ·  ↵ open app  ·  Del remove  ·  ⇧Del group  ·  Tab controls  ·  esc close"
           : hardware.processFocused ? "↑↓ / PgUp·PgDn processes  ·  ↵ btop  ·  / search  ·  esc close"
           : home.picker ? "↑↓←→ options  ·  ↵ " + (home.menu.dmenuMultiple ? "toggle" : "choose") + "  ·  ⌫ / esc back"
             + (home.gridState.pages > 1 ? "  ·  PgUp/PgDn page" : "")
