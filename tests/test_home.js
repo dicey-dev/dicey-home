@@ -86,4 +86,21 @@ assert.equal(model.tileTitle({kind: 'app', label: 'Search the web for “x”'})
 assert.equal(model.tileCaption({kind: 'app', label: 'Firefox', detail: 'Web browser'}), '');
 assert.equal(model.enterHint({kind: 'app', label: 'Firefox'}), '↵ opens first');
 assert.equal(model.enterHint(null), '');
+
+// 02 pages instead of scrolling: calculator rows never take a slot.
+const many = [{kind: 'calculator'}].concat(Array.from({length: 14}, (_, i) => ({kind: 'menu', label: 'Item ' + i, index: i + 1})));
+const first = model.gridPage(many, 12, 0);
+assert.deepEqual([first.items.length, first.total, first.page, first.pages, first.offset], [12, 14, 0, 2, 0]);
+const second = model.gridPage(many, 12, 1);
+assert.deepEqual(second.items.map((row) => row.label), ['Item 12', 'Item 13']);
+assert.equal(model.gridPage(many, 12, 9).page, 1, 'page clamps to the last page');
+assert.equal(model.gridPage([], 12, 3).pages, 1);
+assert.equal(model.pageLabel(first, 'items'), '1–12 of 14 · PgUp/PgDn');
+assert.equal(model.pageLabel(second, 'items'), '13–14 of 14 · PgUp/PgDn');
+assert.equal(model.pageLabel(model.gridPage(many.slice(0, 11), 12, 0), 'commands'), '10 commands');
+assert.equal(model.commandHint({itemId: 'apps', kind: 'action', label: 'Apps'}), '↵ opens all apps');
+assert.equal(model.commandHint({itemId: 'install', kind: 'menu', label: 'Install'}), '↵ opens Install');
+assert.equal(model.commandHint({itemId: 'about', kind: 'action', label: 'About'}), '↵ runs About');
+assert.equal(model.commandHint({kind: 'app', label: 'Firefox'}), '↵ launches Firefox');
+assert.equal(model.commandHint(null), '');
 console.log('Dicey Home preference filtering, formatting, navigation, and contrast helpers passed.');

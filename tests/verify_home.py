@@ -88,6 +88,19 @@ try:
     assert home["navigationCount"] > 0, native
     print(f"Native bento: {apps['columns']}x{apps['rows']} app grid, zero outer scroll.")
 
+    # Empty search: 02 shows the root menu options, not apps. Submenus,
+    # Backspace and Esc stay inside Home (no switch to the normal card).
+    resting = wait_for(lambda current: current["home"]["header"] == "02 / COMMANDS" and current["home"]["tiles"])
+    labels = [tile["label"] for tile in resting["home"]["tiles"]]
+    assert labels == [row["label"] for row in resting["rows"][:len(labels)]] and "Install" in labels and "Apps" in labels, labels
+    assert all(tile["kind"] != "app" for tile in resting["home"]["tiles"]), resting["home"]["tiles"]
+    command("omarchy-shell", "shell", "summon", "omarchy.menu", json.dumps({"menu": "install"}))
+    nested = wait_for(lambda current: current.get("route") == "install" and current["home"]["header"] == "02 / INSTALL")
+    assert nested["layout"] == "home" and nested["home"]["tiles"], nested["home"]["header"]
+    command("wtype", "-k", "BackSpace")
+    wait_for(lambda current: current.get("route") == "root" and current.get("layout") == "home")
+    print("02 / COMMANDS shows the root menu; Install opens and Backspace returns inside Home.")
+
     # Focus & Session is gone: no timer state, no stage twins, actions refused.
     assert "focusTimer" not in native and "stages" not in home["geometry"], (native.keys(), home["geometry"])
     assert all(action(name) == "unavailable" for name in REMOVED_ACTIONS), [action(name) for name in REMOVED_ACTIONS]
@@ -142,10 +155,10 @@ try:
     command("wtype", "-M", "ctrl", "-M", "shift", "-k", "f", "-m", "shift", "-m", "ctrl")
     wait_for(lambda current: current.get("layout") == "home")
     command("wtype", "-k", "Down")
-    first = wait_for(lambda current: current.get("home", {}).get("focusedTile", "").startswith("app:"))
+    first = wait_for(lambda current: current.get("home", {}).get("focusedTile", "").startswith("result:"))
     command("wtype", "-k", "Right")
     wait_for(lambda current: current.get("home", {}).get("focusedTile") not in ("", first["home"]["focusedTile"]))
-    print("Overwhelmed? toggle (Ctrl+Shift+F) and arrow navigation across the app grid work.")
+    print("Overwhelmed? toggle (Ctrl+Shift+F) and arrow navigation across the command grid work.")
 
     # Inline calculator: answer badge + counter, telemetry keeps sampling.
     call("search", "24 * 7")
@@ -159,10 +172,13 @@ try:
     print("Inline calculator (↵ copies the answer) and shared search work while telemetry stays live.")
 
     open_menu("setup")
-    assert state()["layout"] == "normal" and state()["savedFullscreen"]
+    routed = wait_for(lambda current: current.get("route") == "setup" and current.get("layout") == "home")
+    assert routed["savedFullscreen"] and routed["home"]["header"] == "02 / SETUP", routed["home"]["header"]
+    assert call("toggleHome") == "normal"
+    wait_for(lambda current: current.get("route") == "setup" and current.get("layout") == "normal")
     assert call("toggleHome") == "home"
-    wait_for(lambda current: current.get("route") == "root" and current.get("layout") == "home")
-    print("Other menu routes stay compact; the layout toggle returns to Home.")
+    wait_for(lambda current: current.get("route") == "setup" and current.get("layout") == "home")
+    print("Other menu routes open in Home; the layout toggle keeps the route.")
 
     # Preferences that must survive a shell restart.
     hidden = "network" not in original["hiddenTiles"]

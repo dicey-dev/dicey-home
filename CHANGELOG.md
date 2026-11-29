@@ -9,6 +9,17 @@ last released baseline; changes under Unreleased are not a new release.
 Work in progress: the Home redesign is not tagged or released yet and may still
 have rough edges.
 
+- **Commands in Home.** With an empty search, 02 shows Omarchy's root menu
+  options (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update,
+  About, System) instead of apps. Submenus open inside Home with a breadcrumb,
+  Backspace/Esc go back a level and restore the cursor, and long menus and All
+  apps page with PgUp/PgDn. Follow-up questions from actions run in Home
+  (Remove › Theme, Setup › Plugins, …) and the uninstall confirmation also
+  stay in Home; pickers from keybindings keep the compact card. Ctrl+Shift+F
+  keeps the current route, and the Appearance pane action opens Appearance
+  (it pointed at a route that no longer exists). README screenshots are
+  refreshed for the current Home.
+
 - **Documentation.** README screenshots, a marketplace `preview.png` and known
   issues observed on newer Omarchy hosts.
 - **Layout.** Single-screen, zero-scroll Home with a slim clock/theme/glass

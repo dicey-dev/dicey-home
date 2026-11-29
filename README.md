@@ -1,16 +1,17 @@
 # Dicey Home
 
-**A full-screen notification hub and themed command palette for Omarchy:** read
-and filter notifications, launch apps, search the web, calculate, and control
-media, volume and your session from one keyboard-driven surface that follows
-your Omarchy theme.
+**A full-screen command center and themed command palette for Omarchy:** run
+any Omarchy menu command, launch apps, search the web, calculate, read
+notifications, control media and volume, watch your hardware and manage
+Hyprland workspaces from one keyboard-driven surface that follows your Omarchy
+theme.
 
 [![Release](https://img.shields.io/github/v/release/dicey-dev/dicey-home?include_prereleases&label=release)](https://github.com/dicey-dev/dicey-home/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20AND%20MIT-blue)](LICENSE)
 [![Omarchy plugin](https://img.shields.io/badge/omarchy-plugin-cba6f7)](https://plugins.omarchy.org/)
 ![Status: alpha](https://img.shields.io/badge/status-alpha%200.x-orange)
 
-![Dicey Home opened at Notifications: an unread notification feed beside activity, media, focus and session tiles](preview.png)
+![Dicey Home: notifications and media on the left, 02 / COMMANDS with the Omarchy menu above the 04 / WORKSPACES console, and the 03 / HARDWARE monitor on the right](preview.png)
 
 **Alpha software (0.x).** The tagged baseline is **v0.1.0**, before the
 notification work. Notifications on `main` are unfinished, untagged development;
@@ -24,16 +25,17 @@ Dicey checkout, installer, or synchronization service is required.
 
 | | |
 |---|---|
-| ![Dicey Home dashboard with notifications, activity, media, focus timer and session tiles](docs/screenshots/home.png) | ![Notification feed with keyboard focus on its controls and the clear-history confirmation open](docs/screenshots/notifications.png) |
-| **Home.** The resting dashboard: notification feed, live activity, MPRIS media, output volume, focus timer and session tiles. | **Notifications.** Keyboard focus in the feed controls, with the shared-history clear confirmation open (Cancel is focused by default). |
-| ![Search results for "term": terminal apps and a web-search tile](docs/screenshots/search.png) | ![All apps shown as a grid of application tiles](docs/screenshots/all-apps.png) |
-| **Search.** Typing switches the board to result tiles: ranked apps, then a web search through the default browser's engine. | **All apps.** The stock application library as icon tiles. |
-| ![Edit tiles mode with two tiles hidden and per-tile hide/show controls](docs/screenshots/edit-tiles.png) | ![Bar icon in three states: six unread with one urgent, all read, and do not disturb](docs/screenshots/bar-widget.png) |
-| **Edit tiles.** Hide/show controls on every tile; hidden tiles dim while editing. | **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |
+| ![Dicey Home at rest: 02 / COMMANDS shows the Omarchy menu as tiles beside notifications, media, workspaces and hardware](docs/screenshots/home.png) | ![02 / INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) |
+| **Home.** With an empty search, **02 / COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Notifications and media sit on the left, **04 / WORKSPACES** below the commands, **03 / HARDWARE** on the right. | **Submenus.** Install, Style, Capture, System and every other submenu open inside 02. Backspace or Esc goes back one level and returns the cursor to where you were. |
+| ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) | ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) |
+| **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in 02 instead of a separate card. Esc returns to the menu it came from. | **Search.** Typing turns 02 into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. |
+| ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) | ![Bar icon in three states: six unread with one urgent, all read, and do not disturb](docs/screenshots/bar-widget.png) |
+| **All apps.** The Apps tile (or the `apps` menu route) shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. | **Bar icon.** Unread count (urgent color when an urgent notification is unread), all read, and the DND pause marker. |
 
 Screenshots are rendered offscreen from this repository's QML with sample data:
-the notifications, media track, user name and app list are placeholders, not a
-real session. Activity numbers are live readings from the capture machine.
+the notifications, user name, app list and process list are placeholders, and
+the workspace console uses a test fixture. CPU, memory and network readings are
+live from the capture machine.
 
 ## Features
 
@@ -52,6 +54,13 @@ real session. Activity numbers are live readings from the capture machine.
   console (every monitor, workspace and window, with drag-and-drop and keyboard
   control). Layout, glass mode, and workspace labels are remembered across opens
   and shell restarts.
+- **Commands in Home.** **02 / COMMANDS** is Omarchy's own menu as tiles. Every
+  submenu opens in place, with a breadcrumb such as `02 / INSTALL › STYLE`.
+  Backspace/Esc go back one level, and PgUp/PgDn page through longer menus and
+  All apps. Questions an action asks next (Remove › Theme, Setup › Plugins,
+  Update › Timezone and the like) open in Home, as does the uninstall
+  confirmation. Pickers opened from keybindings or scripts keep the compact
+  card. Ctrl+Shift+F switches layouts without leaving the current menu.
 - **Web search and calculator.** Web searches use the default browser's
   configured search engine, including custom URL engines such as Unduck.
   Preview results come only from that engine; providers without usable previews
@@ -80,8 +89,6 @@ and `ncdu` controls honor availability.
 
 - **Layout.** Ctrl+Shift+F (or the launcher's layout control) switches between
   the compact palette and Dicey Home; the choice is saved.
-- **Tiles.** **Edit tiles** hides or shows individual tiles; **Restore tiles**
-  brings back the default set.
 - **Portrait.** The header uses `~/.config/omarchy/launcher-avatar` or your
   standard user-profile image, with a theme-colored initials badge when no photo
   is available.
@@ -129,10 +136,9 @@ by the feed. Explicit toast actions are delegated to the host via public IPC.
 
 Observed on Omarchy 4.5.0 (Qt 6.12, Quickshell 0.3.2), outside the tested range:
 
-- Some Home QML refers to theme colors as `Color.menu.*`. On this Qt build the
-  bare name resolves to Qt's own `Color` type, so the dashboard can render with
-  a light background and dark tiles instead of the theme. The screenshots above
-  qualify these names as `Commons.Color.*` to show the intended theming.
+- Earlier Home builds referred to theme colors as bare `Color.menu.*`, which
+  this Qt build resolves to Qt's own `Color` type (a light background with dark
+  tiles). Home now uses `Commons.Color.*`.
 - The notification reader expects Omarchy 4.0.6's per-notification snapshot
   files; newer hosts store history differently, so the feed can stay empty.
 - The Quiet mode tile can show **UNKNOWN** where the host no longer offers the

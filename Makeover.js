@@ -25,7 +25,11 @@ function transform(source, searchUrl, helperUrl) {
   readonly property bool diceySearchActive: !root.dmenuActive && (root.activeMenu === "root" || root.activeMenu === "apps")
   readonly property int diceyFooterHeight: root.dmenuActive ? 0 : Style.space(48)
   readonly property bool diceyFullscreen: !!(root.shell && root.shell.launcherFullscreen)
-  readonly property bool diceyFullscreenActive: root.diceyFullscreen && !root.dmenuActive && root.diceySearchActive && !root.deleteConfirmOpen
+  // Home shows every menu route and its own uninstall confirmation. A dmenu
+  // request stays compact unless Launcher marks it as the follow-up question
+  // of an action just run from Home.
+  property bool diceyHostDmenu: false
+  readonly property bool diceyFullscreenActive: root.diceyFullscreen && (!root.dmenuActive || root.diceyHostDmenu)
   onDiceyFullscreenActiveChanged: {
     // A search pins the normal card's top edge. Recompute that geometry when
     // switching layouts rather than carrying a fullscreen top into normal mode.
@@ -52,6 +56,7 @@ function transform(source, searchUrl, helperUrl) {
   property string diceyControlSnapshotQuery: ""
   property string diceyPendingControlQuery: ""
   property bool diceyControlPublishQueued: false
+  property bool diceyControlFromModel: false
   property int diceyControlPublishCount: 0
 
   function diceyQueueControlRows(rows, query) {
@@ -61,13 +66,24 @@ function transform(source, searchUrl, helperUrl) {
     root.diceyControlPublishQueued = true
     Qt.callLater(root.diceyPublishControlRows)
   }
+  // dmenu rows are built (and their checkmarks updated) in displayModel only.
+  function diceyQueueDisplayRows() {
+    root.diceyControlFromModel = true
+    root.diceyQueueControlRows([], root.filterText)
+  }
   function diceyPublishControlRows() {
     if (!root.diceyControlPublishQueued) return
     root.diceyControlPublishQueued = false
-    var rows = []
-    for (var i = 0; i < root.diceyPendingControlRows.length; i++) {
-      var row = root.diceyPendingControlRows[i]
-      rows.push({index: i, kind: row.kind, label: row.label, detail: row.detail, appId: row.appId, appIcon: row.appIcon || "", itemId: row.itemId})
+    var rows = [], source = root.diceyPendingControlRows
+    if (root.diceyControlFromModel) {
+      root.diceyControlFromModel = false
+      source = []
+      for (var j = 0; j < displayModel.count; j++) source.push(displayModel.get(j))
+    }
+    for (var i = 0; i < source.length; i++) {
+      var row = source[i]
+      rows.push({index: i, kind: row.kind, label: row.label, detail: row.detail, appId: row.appId, appIcon: row.appIcon || "", itemId: row.itemId,
+        icon: row.icon || "", iconFont: row.iconFont || "", disabled: !!row.disabled, childCount: row.childCount || 0})
     }
     root.diceyControlSnapshotQuery = root.diceyPendingControlQuery
     root.diceyControlSnapshot = rows
@@ -151,11 +167,12 @@ function transform(source, searchUrl, helperUrl) {
       var row = displayModel.get(i)
       rows.push({id: row.itemId, kind: row.kind, label: row.label, detail: row.detail, action: row.action})
     }
-    return {opened: root.opened, route: root.activeMenu, mode: root.mode, filter: root.filterText,
+    return {opened: root.opened, route: root.activeMenu, mode: root.mode, filter: root.filterText, hostDmenu: root.diceyHostDmenu,
+      dmenuPrompt: root.dmenuPrompt, navStack: root.navStack, deleteConfirmOpen: root.deleteConfirmOpen,
       width: root.cardWidth, height: root.cardHeight, screenWidth: panel.width, screenHeight: panel.height,
       screen: panel.screen ? panel.screen.name : "", cardTop: panel.effectiveCardTop,
       fullscreen: root.diceyFullscreen,
-      layout: root.dmenuActive ? "compact" : root.diceyFullscreenActive ? "home" : "normal",
+      layout: root.diceyFullscreenActive ? "home" : root.dmenuActive ? "compact" : "normal",
       home: diceyHome.inspect(),
       count: displayModel.count, rows: rows,
       selected: root.selectedIndex, webStatus: root.diceyWebStatus, webEngine: root.diceyEngine,
@@ -209,6 +226,9 @@ function transform(source, searchUrl, helperUrl) {
       root.diceyRefreshWeb()
     }
   }`)
+  // Hosted dmenu rows (and multi-select checkmarks) reach Home like menu rows.
+  replace('    if (root.dmenuActive) {\n      root.rebuildDmenuDisplay()', '    if (root.dmenuActive) {\n      root.rebuildDmenuDisplay()\n      root.diceyQueueDisplayRows()')
+  replace('  function updateDmenuChecks() {', '  function updateDmenuChecks() {\n    root.diceyQueueDisplayRows()')
   replace('  onOpenedChanged: if (!opened) { deleteConfirmOpen = false; deleteTarget = null }',
     '  onOpenedChanged: if (!opened) { deleteConfirmOpen = false; deleteTarget = null; diceyDebounce.stop(); diceyWebProc.running = false }')
   replace('  property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)',

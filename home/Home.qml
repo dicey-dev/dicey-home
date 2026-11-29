@@ -26,7 +26,18 @@ FocusScope {
   readonly property bool active: visible && !!menu && menu.opened
   readonly property string query: search.text
   readonly property bool allApps: !!menu && menu.activeMenu === "apps"
-  readonly property bool resultsMode: query.trim().length > 0 || allApps
+  // 02 renders the menu itself: root options at rest, any submenu, and a
+  // dmenu question when Launcher hosts it here (see Launcher.drainOpen).
+  readonly property string route: menu ? menu.activeMenu : "root"
+  readonly property bool picker: !!menu && menu.dmenuActive
+  readonly property bool resting: !picker && route === "root" && query.trim().length === 0
+  readonly property bool resultsMode: !resting
+  property int page: 0
+  // Keyboard focus to restore once the next route's rows are published:
+  // "first", "last" or a row id (Backspace lands on the submenu you left).
+  property string pendingFocus: ""
+  property int pendingFocusAfter: -1
+  property int confirmChoice: 1
   readonly property var results: menu ? menu.diceyControlSnapshot : []
   readonly property var metrics: services.metrics
   // Connector of the monitor Home is shown on ("this screen" in 04 / WORKSPACES).
@@ -41,12 +52,14 @@ FocusScope {
   readonly property var idleApps: {
     var revision = iconRevision, library = menu ? menu.appLibrary : null
     if (!library || revision < 0) return []
-    return library.sortedEntries("").slice(0, appCap).map(function(row) {
+    return library.sortedEntries("").slice(0, 4).map(function(row) {
       var entry = row.entry || row
       return {kind: "app", label: library.entryName(entry), appId: String(entry.id || ""), appIcon: entry.icon || "", itemId: "", index: -1}
     })
   }
-  readonly property var gridState: resultsMode ? Model.gridResults(results, appCap) : ({items: idleApps, total: idleApps.length})
+  readonly property int pickerRowHeight: Style.space(30)
+  readonly property int pageSize: picker ? 3 * Math.max(1, Math.floor(appGrid.height / pickerRowHeight)) : appCap
+  readonly property var gridState: Model.gridPage(results, pageSize, page)
   readonly property bool glassMode: controller ? controller.glassMode : true
   readonly property string wallpaperPath: services.wallpaperPath
   readonly property bool wallpaperReady: wallpaper.item ? wallpaper.item.ready : false
@@ -99,6 +112,10 @@ FocusScope {
     else { if (applyFilter) applyFilter.stop(); editing = false; notifications.reset(); themePopup.close(); hardware.closeSettings() }
   }
   onMenuChanged: Qt.callLater(syncFilter)
+  onRouteChanged: page = 0
+  onPickerChanged: page = 0
+  onQueryChanged: page = 0
+  onResultsChanged: if (pendingFocus) Qt.callLater(applyPendingFocus)
   function syncFilter() {
     if (!menu) return
     applyFilter.stop()
@@ -115,12 +132,81 @@ FocusScope {
     return menu ? menu.diceyActivateControlRow(id, true) : false
   }
   function activateItem(item) {
-    if (!item || !menu) return false
-    if (item.itemId) return activateResult(item.itemId)
+    if (!item || !menu || item.disabled) return false
+    var keyboard = !!(focusedTile && focusedTile.activeFocus)
+    // Stock Apps summons the dock; in Home it opens 02 / ALL APPS.
+    if (item.itemId === "apps" && item.kind !== "app" && !picker) {
+      flushFilter()
+      menu.setActiveMenu("apps", true)
+      if (keyboard) focusAfterPublish("first")
+      return true
+    }
+    if (item.itemId) {
+      // Remember where an action ran from, so its follow-up question (and a
+      // second one after an answer) opens here and Esc can return there.
+      if (controller && controller.noteHandoff) {
+        if (picker) controller.noteHandoff(controller.handoffRoute)
+        else if (item.kind === "action") controller.noteHandoff(route)
+      }
+      var opened = activateResult(item.itemId)
+      if (opened && keyboard && (item.kind === "menu" || item.kind === "link")) focusAfterPublish("first")
+      // A multi-select toggle republishes its rows; keep the cursor on it.
+      else if (opened && keyboard && picker && menu.dmenuMultiple && menu.opened) focusAfterPublish(item.itemId)
+      return opened
+    }
     if (!menu.appLibrary || !item.appId) return false
     menu.appLibrary.launch(item.appId, item.label)
     menu.cancel()
     return true
+  }
+  function focusAfterPublish(target) {
+    pendingFocus = target
+    pendingFocusAfter = menu ? menu.diceyControlPublishCount : -1
+  }
+  function applyPendingFocus() {
+    if (!pendingFocus || !active || !menu || menu.diceyControlPublishCount <= pendingFocusAfter) return
+    var values = visibleTiles().filter(function(tile) { return tile.rowIndex >= 0 }), target = null
+    for (var i = 0; i < values.length && pendingFocus !== "first" && pendingFocus !== "last"; i++)
+      if (values[i].resultId === pendingFocus) target = values[i]
+    if (!target && values.length) target = pendingFocus === "last" ? values[values.length - 1] : values[0]
+    pendingFocus = ""
+    if (target) target.forceActiveFocus()
+  }
+  function turnPage(delta) {
+    var next = Math.max(0, Math.min(gridState.pages - 1, gridState.page + delta))
+    if (next === gridState.page) return false
+    var keyboard = !!(focusedTile && focusedTile.activeFocus && focusedTile.rowIndex >= 0)
+    page = next
+    if (keyboard) Qt.callLater(function() {
+      var values = visibleTiles().filter(function(tile) { return tile.rowIndex >= 0 })
+      if (values.length) (delta > 0 ? values[0] : values[values.length - 1]).forceActiveFocus()
+    })
+    return true
+  }
+  // A hosted question returns nothing to its script, and Home goes back to
+  // the menu the action was run from instead of closing.
+  function cancelPicker() {
+    var origin = controller && controller.handoffRoute ? controller.handoffRoute : "root"
+    menu.finishRequest(null)
+    menu.openRoute(origin)
+  }
+  function goBack() {
+    if (!menu) return false
+    if (picker) { cancelPicker(); return true }
+    if (route === "root") return false
+    if (focusedTile && focusedTile.activeFocus) focusAfterPublish(route)
+    return menu.goBack()
+  }
+  function headerText() {
+    if (!menu) return "02 / COMMANDS"
+    var matches = query.trim() ? " › MATCHES" : ""
+    if (picker) {
+      var origin = controller && controller.handoffRoute ? controller.handoffRoute : "root"
+      return "02 / " + (origin !== "root" ? menu.pathFor(origin).toUpperCase() + " › " : "") + String(menu.dmenuPrompt).toUpperCase()
+    }
+    if (route === "root") return matches ? "02 / MATCHES" : "02 / COMMANDS"
+    if (route === "apps") return "02 / ALL APPS" + matches
+    return "02 / " + menu.pathFor(route).toUpperCase() + matches
   }
   function clearQuery() { applyFilter.stop(); search.text = ""; if (menu) menu.setFilter("") }
   function resultDelegateCount() {
@@ -174,10 +260,20 @@ FocusScope {
     })
     var next = Model.nearest(origin, candidates, dx, dy)
     if (next) next.tile.forceActiveFocus()
+    else if (current.rowIndex >= 0 && (dy > 0 || dx > 0) && turnPage(1)) {}
+    else if (current.rowIndex >= 0 && (dy < 0 || dx < 0) && gridState.page > 0 && turnPage(-1)) {}
     else if (dy < 0) focusSearch()
     else if (dy > 0) workspaces.enter()
   }
   function handleKey(event) {
+    // Uninstall confirmation (Del on an app): Cancel is the default choice.
+    if (menu && menu.deleteConfirmOpen) {
+      if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) confirmChoice = 1 - confirmChoice
+      else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { if (confirmChoice === 0) menu.confirmDelete(); else menu.cancelDelete() }
+      else if (event.key === Qt.Key_Escape) menu.cancelDelete()
+      event.accepted = true
+      return
+    }
     // Alt+1..0 / Alt+Shift+1..0 work anywhere in Home (preview / silent send),
     // dispatched directly so they never depend on console focus. While a tab
     // label is being edited they are left unaccepted and do nothing.
@@ -195,10 +291,18 @@ FocusScope {
       else if (hardware.closeSettings()) {}
       else if (notifications.confirmingClear) notifications.reset()
       else if (query) clearQuery()
-      else if (allApps) menu.setActiveMenu("root", false)
+      else if (goBack()) {}
       else menu.cancel()
       event.accepted = true
     } else if (event.key === Qt.Key_Slash && !search.activeFocus) { focusSearch(); event.accepted = true }
+    else if (event.key === Qt.Key_Backspace && !search.activeFocus) {
+      if (query) { search.text = query.slice(0, -1); applyFilter.restart(); focusSearch() }
+      else goBack()
+      event.accepted = true
+    } else if ((event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) && !notifications.activeFocus && !hardware.activeFocus && !workspaces.activeFocus) {
+      turnPage(event.key === Qt.Key_PageDown ? 1 : -1)
+      event.accepted = true
+    }
     else if (event.key === Qt.Key_Delete && focusedTile && focusedTile.activeFocus && focusedTile.rowIndex >= 0) {
       var id = focusedTile.resultId
       flushFilter()
@@ -226,7 +330,7 @@ FocusScope {
     if (action === "activity") return launch(["omarchy", "launch", "tui", "btop"])
     if (action === "storage") return metrics.tools && metrics.tools.ncdu ? launch(["omarchy", "launch", "tui", "ncdu", Quickshell.env("HOME")]) : launch(["uwsm-app", "--", "xdg-open", Quickshell.env("HOME")])
     if (action === "network") { menu.openRoute("setup.network"); return "ok" }
-    if (action === "appearance") { menu.openRoute("style.theme"); return "ok" }
+    if (action === "appearance") { menu.openRoute("appearance"); return "ok" }
     if (action === "theme") { themePopup.open(); return "ok" }
     if (action === "theme:cycle") return services.cycleTheme(1) ? "ok" : "unavailable"
     if (action.indexOf("theme:set:") === 0) return services.setGlobalTheme(action.slice(10)) ? "ok" : "unavailable"
@@ -288,7 +392,10 @@ FocusScope {
       glassMode: glassMode, wallpaper: {path: wallpaperPath, ready: wallpaperReady, revision: services.wallpaperRevision},
       theme: {current: services.currentTheme, count: services.themes.length, pending: services.pendingTheme},
       telemetry: {paused: services.paused, interval: services.pollInterval, history: services.cpuHistory.length, tempUnit: hardware.tempUnit},
-      apps: {shown: gridState.items.length, total: gridState.total, calculator: calculator ? calculator.label : "",
+      route: route, picker: picker, resting: resting, header: headerText(), confirmChoice: confirmChoice,
+      pickerOptions: picker ? gridState.items.map(function(row) { return {id: row.itemId, label: row.label, icon: row.icon} }) : [],
+      tiles: gridState.items.map(function(row) { return {id: row.itemId, kind: row.kind, label: row.label, icon: row.icon} }),
+      apps: {shown: gridState.items.length, total: gridState.total, page: gridState.page, pages: gridState.pages, calculator: calculator ? calculator.label : "",
         columns: gridShape.columns, rows: gridShape.rows, cap: appCap, counter: matchCounter.text},
       overflowY: overflowY(), overflow: overflowReport()}
   }
@@ -312,6 +419,7 @@ FocusScope {
   Connections {
     target: home.menu
     function onFilterTextChanged() { home.syncFilter() }
+    function onDeleteConfirmOpenChanged() { home.confirmChoice = 1 }
   }
   Connections {
     target: home.menu ? home.menu.appLibrary : null
@@ -606,7 +714,10 @@ FocusScope {
           Layout.fillHeight: true
           text: ""
           onTextEdited: applyFilter.restart()
-          placeholderText: "Search apps, commands, web, or calculate…"
+          readOnly: !!home.menu && home.menu.deleteConfirmOpen
+          placeholderText: home.picker ? String(home.menu.dmenuPrompt) + "…"
+            : home.route === "root" ? "Search apps, commands, web, or calculate…"
+            : "Search " + String(home.menu && home.menu.item(home.route) ? home.menu.item(home.route).label : "menu").toLowerCase() + "…"
           color: home.fg
           placeholderTextColor: home.muted
           font.family: Style.font.menuFamily
@@ -620,11 +731,15 @@ FocusScope {
             if (event.key === Qt.Key_Down) { home.navigate(0, 1); event.accepted = true }
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
               home.flushFilter()
-              if (home.resultsMode && home.results.length) home.menu.diceyActivateControlRow(home.results[0].itemId, false)
+              if (home.picker && home.menu.mode === "input") home.menu.activateIndex(0, false)
+              else if (home.calculator) home.activateResult(home.calculator.itemId)
+              else if (home.resultsMode && home.gridState.items.length) home.activateItem(home.gridState.items[0])
               event.accepted = true
             }
+            else if (event.key === Qt.Key_Backspace && search.text.length === 0 && (home.picker || home.route !== "root")) { home.goBack(); event.accepted = true }
             else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_F && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier))
-              || event.key === Qt.Key_Tab || WorkspaceModel.globalKey(event)) home.handleKey(event)
+              || event.key === Qt.Key_Tab || event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp
+              || (home.menu && home.menu.deleteConfirmOpen) || WorkspaceModel.globalKey(event)) home.handleKey(event)
           }
         }
         SmallPill {
@@ -698,19 +813,24 @@ FocusScope {
             Layout.leftMargin: Style.space(2)
             Layout.rightMargin: Style.space(2)
             Label {
-              text: home.query.trim() ? "02 / MATCHES" : home.allApps ? "02 / ALL APPS" : "02 / APPS"
+              text: home.headerText()
               color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.8)
               Layout.fillWidth: true
             }
             Label {
               id: matchCounter
               color: home.muted
-              readonly property string count: home.gridState.total > home.appCap ? "top " + home.appCap + " of " + home.gridState.total
-                : home.gridState.total + (!home.resultsMode ? " apps" : home.gridState.total === 1 ? " match" : " matches")
+              readonly property string noun: home.picker ? "options" : home.query.trim() ? (home.gridState.total === 1 ? "match" : "matches")
+                : home.resting ? "commands" : home.allApps ? "apps" : "items"
+              readonly property var target: home.focusedTile && home.focusedTile.activeFocus && home.focusedTile.rowIndex >= 0 ? home.focusedTile.modelData
+                : home.gridState.items.length ? home.gridState.items[0] : null
               // Enter acts on the first published row: the calculator answer
               // (copied) whenever one exists, otherwise the first match.
-              text: count + (!home.resultsMode ? "" : home.calculator ? " · ↵ copies " + home.calculator.label
-                : home.gridState.total ? " · " + Model.enterHint(home.gridState.items[0]) : "")
+              text: Model.pageLabel(home.gridState, noun)
+                + (home.calculator ? " · ↵ copies " + home.calculator.label
+                  : home.picker ? " · " + (home.menu.mode === "input" ? "↵ submits" : home.menu.dmenuMultiple ? "↵ toggles" : "↵ chooses") + " · esc back"
+                  : home.query.trim() && home.gridState.total ? " · " + Model.enterHint(home.gridState.items[0])
+                  : target ? " · " + Model.commandHint(target) : "")
             }
           }
           Item {
@@ -725,13 +845,16 @@ FocusScope {
             readonly property real cellHeight: iconSize + Style.space(home.tall ? 52 : 46)
             Layout.preferredHeight: cellHeight * home.gridShape.rows
             Repeater {
-              model: home.gridState.items
+              model: home.picker ? [] : home.gridState.items
               delegate: FocusScope {
                 id: app
                 required property var modelData
                 required property int index
-                readonly property string tileId: home.resultsMode ? "" : "app:" + (modelData.appId || "")
-                readonly property int rowIndex: home.resultsMode && modelData.index !== undefined ? modelData.index : -1
+                readonly property string tileId: ""
+                readonly property int rowIndex: modelData.index !== undefined ? modelData.index : -1
+                // Root Apps previews the first app icons; menu rows show their glyph.
+                readonly property bool mosaic: modelData.itemId === "apps" && modelData.kind !== "app"
+                readonly property bool glyph: !mosaic && modelData.kind !== "app" && String(modelData.kind).indexOf("web") !== 0 && !!modelData.icon
                 readonly property string resultId: modelData.itemId || ""
                 readonly property string title: Model.tileTitle(modelData)
                 // Web search: the resolved engine/browser under the title.
@@ -743,6 +866,8 @@ FocusScope {
                 y: Math.floor(index / appGrid.columns) * appGrid.cellHeight
                 width: appGrid.cellWidth
                 height: appGrid.cellHeight
+                enabled: !modelData.disabled
+                opacity: enabled ? 1 : 0.4
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: title + (modelData.detail ? ", " + modelData.detail : "")
@@ -793,7 +918,43 @@ FocusScope {
                   }
                   Rectangle {
                     anchors.fill: parent
-                    visible: !app.iconReady
+                    visible: app.glyph
+                    radius: Style.space(13)
+                    color: appHover.containsMouse ? home.cardHover : home.cardFill
+                    border.width: Style.spacing.hairline
+                    border.color: app.activeFocus ? Util.alpha(Commons.Color.accent, 0.6) : home.hairlineStrong
+                    Label {
+                      anchors.centerIn: parent
+                      text: app.glyph ? app.modelData.icon : ""
+                      color: home.fg
+                      font.family: app.modelData.iconFont || Style.font.menuFamily
+                      font.pixelSize: Math.round(appGrid.iconSize * 0.45)
+                      elide: Text.ElideNone
+                    }
+                  }
+                  Grid {
+                    anchors.fill: parent
+                    visible: app.mosaic
+                    columns: 2
+                    spacing: Style.space(4)
+                    Repeater {
+                      model: app.mosaic ? home.idleApps : []
+                      delegate: Image {
+                        required property var modelData
+                        width: (appGrid.iconSize - Style.space(4)) / 2; height: width
+                        source: home.resolveIcon(modelData.appIcon)
+                        sourceSize.width: width * Screen.devicePixelRatio
+                        sourceSize.height: height * Screen.devicePixelRatio
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
+                      }
+                    }
+                  }
+                  Rectangle {
+                    anchors.fill: parent
+                    visible: !app.iconReady && !app.glyph && !app.mosaic
                     radius: width / 2
                     color: home.accentSoft
                     border.width: Style.spacing.hairline
@@ -851,9 +1012,118 @@ FocusScope {
               anchors.centerIn: parent
               visible: home.gridState.items.length === 0
               text: home.calculator ? "No app matches · Enter copies " + home.calculator.label
-                : home.resultsMode ? "No matches. Try another query." : "Loading applications…"
+                : home.picker && home.menu.mode === "input" ? "Type your answer, then press Enter."
+                : home.query.trim() ? "No matches. Try another query." : home.resting ? "Loading commands…" : "Nothing here yet."
               color: home.muted
               font.pixelSize: Style.font.bodySmall
+            }
+            // A hosted dmenu question: three columns of options, checkmarks
+            // for multi-select, and an Apply row when the script needs one.
+            Repeater {
+              model: home.picker ? home.gridState.items : []
+              delegate: FocusScope {
+                id: option
+                required property var modelData
+                required property int index
+                readonly property string tileId: ""
+                readonly property int rowIndex: modelData.index !== undefined ? modelData.index : -1
+                readonly property string resultId: modelData.itemId || ""
+                readonly property string title: modelData.label || ""
+                readonly property string iconSource: ""
+                readonly property bool iconReady: false
+                readonly property bool apply: modelData.itemId === "dmenu.apply"
+                readonly property bool checked: home.menu && home.menu.dmenuMultiple && modelData.icon === "✓"
+                x: (index % 3) * (appGrid.width / 3)
+                y: Math.floor(index / 3) * home.pickerRowHeight
+                width: appGrid.width / 3
+                height: home.pickerRowHeight
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: title + (modelData.detail ? ", " + modelData.detail : "")
+                Component.onCompleted: home.registerTile(option)
+                Component.onDestruction: home.unregisterTile(option)
+                onActiveFocusChanged: if (activeFocus) home.tileFocused(option)
+                Keys.onPressed: function(event) {
+                  if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { home.activateItem(option.modelData); event.accepted = true }
+                }
+                Rectangle {
+                  anchors.fill: parent
+                  anchors.margins: Style.space(1)
+                  anchors.rightMargin: Style.space(6)
+                  radius: Style.space(6)
+                  color: option.activeFocus ? Util.alpha(home.fg, 0.1) : optionHover.containsMouse ? Util.alpha(home.fg, 0.06) : "transparent"
+                  border.width: option.activeFocus ? Style.spacing.hairline : 0
+                  border.color: Util.alpha(Commons.Color.accent, 0.6)
+                  Rectangle { visible: option.activeFocus; width: Style.space(2); height: parent.height - Style.space(8); anchors.verticalCenter: parent.verticalCenter; color: Commons.Color.accent }
+                  RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Style.space(10)
+                    anchors.rightMargin: Style.space(10)
+                    spacing: Style.space(8)
+                    Rectangle {
+                      visible: !!home.menu && home.menu.dmenuMultiple && !option.apply
+                      Layout.preferredWidth: Style.space(13); Layout.preferredHeight: Style.space(13)
+                      radius: Style.space(3)
+                      color: option.checked ? Commons.Color.accent : "transparent"
+                      border.width: Style.spacing.hairline
+                      border.color: option.checked ? Commons.Color.accent : home.hairlineStrong
+                      Label { anchors.centerIn: parent; text: option.checked ? "✓" : ""; color: home.onAccent; font.pixelSize: home.tiny }
+                    }
+                    Label {
+                      visible: !home.menu.dmenuMultiple && !!option.modelData.icon
+                      text: option.modelData.icon || ""
+                      font.family: option.modelData.iconFont || Style.font.menuFamily
+                      color: home.muted
+                    }
+                    Label {
+                      Layout.fillWidth: true
+                      text: option.title
+                      color: option.apply ? Commons.Color.accent : option.activeFocus ? home.fg : home.soft
+                      font.pixelSize: Math.round(Style.font.caption * 1.05)
+                    }
+                    Label {
+                      visible: !!option.modelData.detail
+                      Layout.maximumWidth: option.width * 0.45
+                      text: option.modelData.detail || ""
+                      color: home.dim
+                      font.pixelSize: home.tiny
+                    }
+                  }
+                }
+                MouseArea {
+                  id: optionHover
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: { option.forceActiveFocus(); home.activateItem(option.modelData) }
+                }
+              }
+            }
+            // Uninstall confirmation (Del on an app) stays in Home.
+            Rectangle {
+              id: uninstallConfirm
+              visible: !!home.menu && home.menu.deleteConfirmOpen
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.bottom: parent.bottom
+              height: Style.space(40)
+              radius: Style.space(8)
+              color: Util.alpha(home.bg, 0.96)
+              border.width: Style.spacing.hairline
+              border.color: home.hairlineStrong
+              RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Style.space(12)
+                anchors.rightMargin: Style.space(8)
+                spacing: Style.space(8)
+                Label {
+                  Layout.fillWidth: true
+                  text: Commons.I18n.t("common.uninstallConfirm").arg(home.menu && home.menu.deleteTarget ? home.menu.deleteTarget.label : "")
+                  font.pixelSize: Style.font.bodySmall
+                }
+                SmallPill { text: Commons.I18n.t("common.cancel"); lit: home.confirmChoice === 1; onClicked: home.menu.cancelDelete() }
+                SmallPill { text: Commons.I18n.t("common.uninstall"); lit: home.confirmChoice === 0; onClicked: home.menu.confirmDelete() }
+              }
             }
           }
         }
@@ -892,7 +1162,11 @@ FocusScope {
         text: workspaces.activeFocus || workspaces.renamingId ? workspaces.hint()
           : notifications.activeFocus ? "Tab controls  ·  PgUp/PgDn feed  ·  / search  ·  esc close"
           : hardware.processFocused ? "↑↓ / PgUp·PgDn processes  ·  ↵ btop  ·  / search  ·  esc close"
-          : "↑↓←→ apps  ·  ↵ open  ·  / search  ·  Tab workspaces  ·  Alt+1–0 preview  ·  esc close"
+          : home.picker ? "↑↓←→ options  ·  ↵ " + (home.menu.dmenuMultiple ? "toggle" : "choose") + "  ·  ⌫ / esc back"
+            + (home.gridState.pages > 1 ? "  ·  PgUp/PgDn page" : "")
+          : home.route !== "root" ? "↑↓←→ move  ·  ↵ open  ·  ⌫ back" + (home.gridState.pages > 1 ? "  ·  PgUp/PgDn page" : "")
+            + "  ·  Tab workspaces  ·  esc back"
+          : "↑↓←→ commands  ·  ↵ open  ·  / search  ·  Tab workspaces  ·  Alt+1–0 preview  ·  esc close"
       }
       Label { visible: home.width >= Style.space(780); text: "CONTROL PANE / LIVE SERVICES"; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.6) }
     }
