@@ -30,8 +30,8 @@ BarWidget {
       id: status
       anchors.centerIn: parent
       spacing: Style.space(4)
-      Text { text: "\ue900"; color: button.foreground; font.family: "omarchy"; font.pixelSize: button.fontSize }
-      Text { visible: !root.vertical && text.length > 0; text: (Home.NotificationStore.ready ? "" : "!") + (Home.NotificationStore.dnd === true ? (Home.NotificationStore.ready ? "Ⅱ" : " Ⅱ") : ""); color: Home.NotificationStore.ready ? Commons.Color.accent : Commons.Color.urgent; font.family: Style.font.family; font.pixelSize: Style.font.caption; font.bold: true }
+      Text { textFormat: Text.PlainText; text: "\ue900"; color: button.foreground; font.family: "omarchy"; font.pixelSize: button.fontSize }
+      Text { textFormat: Text.PlainText; visible: !root.vertical && text.length > 0; text: (Home.NotificationStore.ready ? "" : "!") + (Home.NotificationStore.dnd === true ? (Home.NotificationStore.ready ? "Ⅱ" : " Ⅱ") : ""); color: Home.NotificationStore.ready ? Commons.Color.accent : Commons.Color.urgent; font.family: Style.font.family; font.pixelSize: Style.font.caption; font.bold: true }
     }
     Rectangle { visible: root.vertical && (!Home.NotificationStore.ready || Home.NotificationStore.dnd === true); anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Style.space(3); width: Style.space(5); height: width; radius: width / 2; color: Home.NotificationStore.ready ? Commons.Color.accent : Commons.Color.urgent }
   }

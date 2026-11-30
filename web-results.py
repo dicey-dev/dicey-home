@@ -8,6 +8,27 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import browser_search
+import os
+import re
+
+
+def plugin_version():
+    """Read the release version from manifest.json so the User-Agent never drifts."""
+    try:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest.json")
+        with open(path, encoding="utf-8") as handle:
+            version = json.load(handle).get("version")
+    except (OSError, ValueError, AttributeError):
+        return ""
+    if isinstance(version, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,3}(?:[-+][0-9A-Za-z.-]{1,32})?", version):
+        return version
+    return ""
+
+
+def user_agent():
+    version = plugin_version()
+    product = f"DiceyHome/{version}" if version else "DiceyHome"
+    return f"Mozilla/5.0 (compatible; {product})"
 
 
 def parse_results(data):
@@ -92,7 +113,7 @@ def search(query, engine):
         parameters = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
         parameters = [(key, value) for key, value in parameters if key != "format"] + [("format", "rss")]
         url = urllib.parse.urlunsplit(parsed._replace(query=urllib.parse.urlencode(parameters)))
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; DiceyHome/1.3)"})
+    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     with urllib.request.urlopen(request, timeout=5) as response:
         data = response.read(512 * 1024)
         return parse_results(data) if rss else parse_html(data, response.geturl())

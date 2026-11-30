@@ -2,11 +2,10 @@
 
 ## Versioning
 
-Both Dicey projects are alpha software and use `0.x.y` versions. Home's only
-tagged release is **v0.1.0**, the pre-notification baseline. Notification work
-after it remains **Unreleased**: do not tag or publish that work until the owner
-explicitly approves it. `manifest.json` retains the last released version while
-Unreleased changes accumulate; it does not mean the current tree was released.
+Dicey Home is alpha software and uses `0.x.y` versions. The current release is
+**v0.2.0** (following the initial `v0.1.0` baseline). `manifest.json` records
+the last released version; while Unreleased changes accumulate between releases,
+it does not mean uncommitted or untagged commits were released.
 The permanent plugin ID is `dicey.home`; it does not change for new releases.
 
 ```bash
@@ -34,7 +33,7 @@ For a rollback snapshot, review and switch the installed checkout to a release:
 ```bash
 PLUGIN_DIR="$HOME/.config/omarchy/plugins/dicey.home"
 git -C "$PLUGIN_DIR" fetch --tags origin
-git -C "$PLUGIN_DIR" switch --detach v0.1.0
+git -C "$PLUGIN_DIR" switch --detach v0.2.0
 omarchy-shell shell rescanPlugins
 ```
 
@@ -43,9 +42,6 @@ Detaching is **not an update-resistant pin**: both
 can advance this checkout to the remote default HEAD. There is no pin/exclusion
 option in this Omarchy version; avoid both updater forms to hold the snapshot.
 Switching back to `main` is optional for updates, not a protection mechanism.
-The current default branch contains unfinished notification work, so current
-default-HEAD marketplace validation would review that WIP, not the v0.1.0 tag.
-Do not submit the current branch on the strength of the pre-notification release.
 Never discard local edits to force an update. Service changes may require an explicit
 `omarchy restart shell`; normal QML edits use the shell's native reload.
 
@@ -72,16 +68,19 @@ References: [development guide](https://plugins.omarchy.org/develop.html),
 - All runtime helpers, dependencies, browser/network reads, state writes,
   privilege boundaries and user-triggered actions are disclosed. No privileged
   setup, background installer, remote build or bundled executable is required.
-- Manifest validation, system `qmllint`, unit tests and actual installed-menu
-  transformation checks run before release. Qt 6.12 accent bindings are qualified
-  explicitly through `Commons.Color`, rather than the ambiguous global name.
+- Manifest validation, system `qmllint`, unit tests (including `Text.PlainText`,
+  `Commons.Color.*`, and symlink-safe `StateFile.qml` regression suites) and
+  actual installed-menu transformation checks run before release. Qt 6.12 theme
+  bindings are qualified explicitly through `Commons.Color`, rather than the
+  ambiguous global name.
 - `python3 -B tests/verify_install.py` uses the official add/update/remove tools
   with temporary HOME/local Git and **stubbed desktop IPC**. This is filesystem
   packaging proof, not a claim of isolated native UI coverage.
 - Native `.dev` checks exercise menu/dashboard loading, arithmetic, state
   separation, invalid updates, edited-source deployment and activation restore.
   Live layout tests cover Escape/open/close and restart persistence. Supported
-  host: Omarchy 4.0.6, Qt 6.12, Quickshell 0.3.2. Other versions are not promised.
+  host: Omarchy 4.5.0 / Quattro (`omarchy 4.5.0-3`), Qt 6.12, Quickshell 0.3.2,
+  Hyprland 0.56. Other versions are not promised.
 
 Version-history correction (2026-11-07): the premature 2.x tags/releases were
 withdrawn and version-bearing history was rewritten with owner authorization.
@@ -112,8 +111,8 @@ replaces the top-process list with placeholders and draws 04 / WORKSPACES from
 substituted in-memory store of synthetic rows (no host files or IPC). The glass shot blurs the stock
 `themes/last-horizon/backgrounds/4-new-horizons.jpg`, never the session wallpaper.
 For the 2026-11-25 capture, `Color.*` theme references were qualified as
-`Commons.Color.*` in the temporary render copy only (see the README's known
-issues). Before replacing an image, check it contains no notification text,
+`Commons.Color.*` in the temporary render copy only (now fixed in source across
+all runtime QML files). Before replacing an image, check it contains no notification text,
 window titles, user names, e-mail addresses, URLs or paths from a real session,
 and strip metadata (`magick in.png -strip out.png`).
 Marketplace validation and a static baseline are not a security certification.
@@ -125,9 +124,15 @@ configured provider; users should read the privacy disclosure before enabling.
 - Repository: `https://github.com/dicey-dev/dicey-home`
 - Category: `Productivity`
 - Tags: `launcher`, `quickshell`, `system`
-- Notes: Native command palette and dashboard; standard Omarchy install, no
-  build. Requires the tested Quattro menu contract; unsupported anchors fall
-  back to the stock menu. See README privacy and dependency disclosures.
+- Notes: Full-screen command center and themed command palette for Omarchy
+  (v0.2.0): in-Home Omarchy commands, grouped notifications, hardware monitor,
+  Hyprland workspaces console, media/volume, browser-default search, and
+  calculator. Standard Omarchy install, no build or privilege elevation.
+  `omarchy.clonedFrom: "omarchy.menu"` is intentionally retained so stock menu
+  shortcuts route to Home and restore `omarchy.menu` cleanly on disable/removal.
+  Tested on Omarchy 4.5.0 / Quattro (`omarchy 4.5.0-3`), Qt 6.12, Quickshell
+  0.3.2, and Hyprland 0.56; unsupported menu anchors fall back to the stock
+  menu. See README.md for full external dependency and privacy disclosures.
 
 Use the [submission form](https://github.com/omacom/omarchy-plugin-marketplace/issues/new?template=submit-plugin.yml).
 The owner confirms ownership/permission and the checklist; this project does

@@ -53,7 +53,7 @@ Item {
   }
 
   function restoreLayout(raw) {
-    // The initial read must finish before opening. Subsequent FileView load
+    // The initial read must finish before opening. Subsequent StateFile load
     // notifications must not overwrite a preference changed in this session.
     if (layoutReady) return
     try {
@@ -77,7 +77,7 @@ Item {
   function saveLayout() {
     // A toggle during first-run directory creation is saved when mkdir exits.
     if (!layoutReady || !layoutDirectoryReady || !layoutDirty) return
-    layoutStateFile.setText(JSON.stringify({version: 2, fullscreen: fullscreen, hiddenTiles: hiddenTiles,
+    layoutStateFile.save(JSON.stringify({version: 2, fullscreen: fullscreen, hiddenTiles: hiddenTiles,
       glassMode: glassMode, tempUnit: tempUnit, pollInterval: pollInterval,
       workspaceLabels: WorkspaceModel.normalizeLabels(workspaceLabels)}) + "\n")
     layoutDirty = false
@@ -230,13 +230,13 @@ Item {
     onLoaded: Qt.callLater(host.drainOpen)
   }
 
-  FileView {
+  // Symlink-safe read and atomic replace; FileView's QSaveFile would follow a
+  // symlink planted at layout.json and overwrite its target.
+  StateFile {
     id: layoutStateFile
-    path: host.layoutStatePath
-    watchChanges: false
-    atomicWrites: true
-    printErrors: false
-    onLoaded: host.restoreLayout(text())
+    directory: host.layoutStateDirectory
+    name: "layout.json"
+    onLoaded: function(content) { host.restoreLayout(content) }
     onLoadFailed: host.restoreLayout("")
     onSaveFailed: console.warn("Dicey Home: could not save layout preference")
   }

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "NotificationModel.js" as Model
+import ".." as Plugin
 
 Singleton {
   id: store
@@ -33,7 +34,7 @@ Singleton {
   function removeAll() { return rows.length ? remove(rows.map(function(row) { return row.key })) : "unavailable" }
   function saveRemoved() {
     if (removedReady && directoryReady && removedDirty) {
-      removedFile.setText(JSON.stringify(removedKeys) + "\n")
+      removedFile.save(JSON.stringify(removedKeys) + "\n")
       removedDirty = false
     }
   }
@@ -118,12 +119,12 @@ Singleton {
     running: true
     onExited: function(code) { store.directoryReady = code === 0; store.saveRemoved() }
   }
-  FileView {
+  // Symlink-safe read and atomic replace (see ../StateFile.qml).
+  Plugin.StateFile {
     id: removedFile
-    path: store.directory + "/notifications-removed.json"
-    atomicWrites: true
-    printErrors: false
-    onLoaded: store.loadRemoved(text())
+    directory: store.directory
+    name: "notifications-removed.json"
+    onLoaded: function(content) { store.loadRemoved(content) }
     onLoadFailed: store.loadRemoved("")
     onSaveFailed: { store.removedDirty = true; store.commandError = "Could not save removed notifications. They may reappear after a restart." }
   }

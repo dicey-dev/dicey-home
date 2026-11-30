@@ -329,7 +329,7 @@ FocusScope {
     readonly property var info: center.store.groups[groupId]
     readonly property string caption: Model.caption(info ? Object.assign({id: groupId}, info) : null)
     implicitHeight: headColumn.implicitHeight + Style.space(17)
-    Text { x: Style.space(8); y: Style.space(10); text: head.open ? "▾" : "▸"; color: center.muted; font.family: Style.font.menuFamily; font.pixelSize: center.tiny }
+    Text { textFormat: Text.PlainText; x: Style.space(8); y: Style.space(10); text: head.open ? "▾" : "▸"; color: center.muted; font.family: Style.font.menuFamily; font.pixelSize: center.tiny }
     SourceIcon { x: Style.space(20); y: Style.space(8); groupId: head.groupId }
     Column {
       id: headColumn
@@ -643,6 +643,7 @@ FocusScope {
             border.width: Style.spacing.hairline
             border.color: center.dnd ? Util.alpha(Commons.Color.accent, 0.45) : center.hairline
             Text {
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               text: center.dnd ? "󰂛" : "󰂚"
               color: center.dnd ? Commons.Color.accent : center.muted

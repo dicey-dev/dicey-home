@@ -4,11 +4,18 @@ Versions follow [Semantic Versioning](https://semver.org/), with **0.x alpha**
 versions while the project is under development. `manifest.json` records the
 last released baseline; changes under Unreleased are not a new release.
 
-## [Unreleased]
+## [0.2.0] - 2026-11-30
 
-Work in progress: the Home redesign is not tagged or released yet and may still
-have rough edges.
-
+- **Marketplace & Qt 6.12 hardening.** Qualified remaining `Commons.Color.menu.*`
+  bindings in `home/HomeTile.qml`, enforced `textFormat: Text.PlainText` across
+  all runtime QML `Text`/`Label` elements with `tests/test_plain_text.py`
+  regression coverage, replaced `FileView`/`QSaveFile` preference writes in
+  `Launcher.qml` and `home/NotificationStore.qml` with symlink-safe `StateFile.qml`
+  (`O_NOFOLLOW`, `O_EXCL|O_NOFOLLOW`, mode `0600`, atomic `os.replace`, covered
+  by `tests/test_state_file.py`), made `web-results.py` read its User-Agent
+  version dynamically from `manifest.json`, and reconciled manifest metadata,
+  Omarchy 4.5.0 compatibility targets, and external dependency disclosures for
+  Omarchy Plugin Marketplace submission.
 - **Commands in Home.** With an empty search, 02 shows Omarchy's root menu
   options (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update,
   About, System) instead of apps. Submenus open inside Home with a breadcrumb,
@@ -20,8 +27,8 @@ have rough edges.
   (it pointed at a route that no longer exists). README screenshots are
   refreshed for the current Home.
 
-- **Documentation.** README screenshots, a marketplace `preview.png` and known
-  issues observed on newer Omarchy hosts.
+- **Documentation.** README screenshots, a marketplace `preview.png`, and
+  reconciled Omarchy 4.5.0 compatibility and dependency disclosures.
 - **Layout.** Single-screen, zero-scroll Home with a slim clock/theme/glass
   top bar. Unified search filters the app grid in place and shows an inline
   calculator badge. The grid adapts to the screen (6×2 on laptops, 7×2 on

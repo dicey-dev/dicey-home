@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "dicey.home",
   "name": "Dicey Home",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Dicey",
   "license": "Apache-2.0 AND MIT",
   "url": "https://github.com/dicey-dev/dicey-home",
-  "description": "A native notification hub and themed command palette with apps, activity, media, browser-default search, and arithmetic",
+  "description": "A themed command palette and full-screen Home dashboard for Omarchy: run Omarchy menu commands in place, launch apps, search via your default browser, calculate inline, triage grouped notifications, control media and volume, monitor hardware, and manage Hyprland workspaces",
   "kinds": [
     "menu",
     "bar-widget"
@@ -18,7 +18,7 @@
   },
   "barWidget": {
     "displayName": "Dicey Home",
-    "description": "Unread notifications and DND status; open Home notifications",
+    "description": "Connection and DND status; open Home notifications",
     "category": "Compositor",
     "allowMultiple": false
   },

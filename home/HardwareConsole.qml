@@ -153,8 +153,8 @@ Rectangle {
         spacing: Style.space(2)
         RowLayout {
           spacing: Style.space(6)
-          Text { text: "03 /"; color: hw.pane ? hw.pane.muted : hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.DemiBold; font.letterSpacing: Style.space(0.8) }
-          Text { text: "HARDWARE"; color: hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.Bold; font.letterSpacing: Style.space(1.2) }
+          Text { textFormat: Text.PlainText; text: "03 /"; color: hw.pane ? hw.pane.muted : hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.DemiBold; font.letterSpacing: Style.space(0.8) }
+          Text { textFormat: Text.PlainText; text: "HARDWARE"; color: hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.Bold; font.letterSpacing: Style.space(1.2) }
           Rectangle {
             visible: !!(hw.gpu.name || hw.gpu.driver)
             implicitWidth: gpuTag.implicitWidth + Style.space(10)
@@ -165,6 +165,7 @@ Rectangle {
             border.color: Util.alpha(Commons.Color.accent, 0.4)
             Text {
               id: gpuTag
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               text: hw.gpu.name && hw.gpu.name !== hw.gpu.driver ? hw.gpu.name + " · " + hw.gpu.driver : (hw.gpu.driver || "")
               color: Commons.Color.accent
@@ -268,10 +269,11 @@ Rectangle {
               spacing: Style.space(1)
               Text {
                 id: cpuValue
+                textFormat: Text.PlainText
                 text: hw.metrics.cpu === null || hw.metrics.cpu === undefined ? "—" : (Math.round(hw.metrics.cpu) < 10 ? "0" : "") + Math.round(hw.metrics.cpu)
                 color: hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Math.round(Style.font.display * 1.05); font.weight: Font.Bold; font.letterSpacing: -Style.space(1)
               }
-              Text { text: "%"; anchors.baseline: cpuValue.baseline; color: Commons.Color.accent; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.DemiBold }
+              Text { textFormat: Text.PlainText; text: "%"; anchors.baseline: cpuValue.baseline; color: Commons.Color.accent; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.DemiBold }
             }
           }
           Rectangle { Layout.preferredWidth: Style.spacing.hairline; Layout.fillHeight: true; color: hw.pane ? hw.pane.hairline : Util.alpha(hw.fg, 0.12) }
@@ -570,14 +572,27 @@ Rectangle {
               }
             }
           }
-          Text {
+          // Two plain-text runs instead of StyledText markup: bold download, regular upload.
+          RowLayout {
             Layout.fillWidth: true
-            textFormat: Text.StyledText
-            elide: Text.ElideRight
-            font.family: Style.font.menuFamily
-            font.pixelSize: hw.tiny + 1
-            color: hw.pane ? hw.pane.soft : hw.fg
-            text: "<b>↓ " + hw.rate(networkCell.network.rx) + "</b>  ·  ↑ " + hw.rate(networkCell.network.tx)
+            spacing: 0
+            Text {
+              textFormat: Text.PlainText
+              font.family: Style.font.menuFamily
+              font.pixelSize: hw.tiny + 1
+              font.bold: true
+              color: hw.pane ? hw.pane.soft : hw.fg
+              text: "↓ " + hw.rate(networkCell.network.rx)
+            }
+            Text {
+              Layout.fillWidth: true
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              font.family: Style.font.menuFamily
+              font.pixelSize: hw.tiny + 1
+              color: hw.pane ? hw.pane.soft : hw.fg
+              text: "  ·  ↑ " + hw.rate(networkCell.network.tx)
+            }
           }
         }
       }
@@ -753,6 +768,7 @@ Rectangle {
                 visible: status === Image.Ready
               }
               Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: processImage.status !== Image.Ready
                 text: String(process.modelData.name || "?").charAt(0).toUpperCase()

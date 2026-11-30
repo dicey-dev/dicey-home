@@ -1,7 +1,7 @@
-# Notification card (unreleased alpha work)
+# Notification card
 
-This is work in progress on `main`, not part of the **v0.1.0** pre-notification
-release. No later release/tag is currently authorized.
+Shipped in **v0.2.0** (alpha `0.x` software). Compatibility with upstream
+Omarchy notification storage may change between releases.
 
 ## Flow and design
 
@@ -69,7 +69,8 @@ selection.
 
 ## Host boundary and limitations
 
-Supported host: Omarchy 4.5 (`omarchy.notifications` 2.0.0). Its third-party
+Supported host: Omarchy 4.5.0 / Quattro (`omarchy 4.5.0-3`,
+`omarchy.notifications` 2.0.0), Qt 6.12, Quickshell 0.3.2, Hyprland 0.56. Its third-party
 shell facade does not provide a notification model or per-entry action API.
 Home does not traverse private service objects, start another notification
 server, D-Bus owner, Quickshell process or daemon.
