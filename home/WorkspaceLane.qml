@@ -104,6 +104,7 @@ Rectangle {
         color: lane.info.focused ? lane.pane.good : lane.pane.dim
       }
       Label {
+        textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
         text: (lane.info.name || "") + (lane.info.here ? " ·" : "")
         font.pixelSize: Style.font.caption; font.weight: Font.Bold; elide: Text.ElideNone
@@ -136,7 +137,7 @@ Rectangle {
         border.width: Style.space(2.5)
         border.color: Util.alpha(lane.info.focused ? lane.pane.good : lane.pane.dim, 0.18)
       }
-      Label { text: lane.info.name || ""; font.pixelSize: Style.font.caption; font.weight: Font.Bold; elide: Text.ElideNone }
+      Label { textFormat: Text.PlainText; text: lane.info.name || ""; font.pixelSize: Style.font.caption; font.weight: Font.Bold; elide: Text.ElideNone }
       // Monitor metadata drops whole trailing parts (position, refresh, ratio,
       // then size) when the row is tight, e.g. beside VIEWING · SWITCH ↗;
       // it never elides to "· …". Its own implicit width is zero, so the
@@ -160,6 +161,7 @@ Rectangle {
         FontMetrics { id: metaMetrics; font: laneMeta.font }
         Label {
           id: laneMeta
+          textFormat: Text.PlainText
           objectName: "laneMeta"
           width: parent.width
           anchors.verticalCenter: parent.verticalCenter
@@ -189,6 +191,7 @@ Rectangle {
           spacing: Style.space(4)
           Rectangle { visible: lane.shownLive; width: Style.space(5); height: width; radius: width / 2; color: Commons.Color.accent; anchors.verticalCenter: parent.verticalCenter }
           Label {
+            textFormat: Text.PlainText
             objectName: "liveText"
             text: lane.shownLive ? "LIVE" : lane.shownSwitchable ? "VIEWING  ·  SWITCH ↗" : "VIEWING"
             color: lane.shownLive ? Commons.Color.accent : lane.deck.sand
@@ -212,7 +215,7 @@ Rectangle {
         implicitHeight: hereText.implicitHeight + Style.space(2)
         radius: Style.space(3)
         color: lane.pane.accentSoft
-        Label { id: hereText; anchors.centerIn: parent; text: "THIS SCREEN"; color: Commons.Color.accent; font.weight: Font.Bold; font.letterSpacing: Style.space(0.6); font.pixelSize: Math.max(7, lane.tiny - 1) }
+        Label { id: hereText; textFormat: Text.PlainText; anchors.centerIn: parent; text: "THIS SCREEN"; color: Commons.Color.accent; font.weight: Font.Bold; font.letterSpacing: Style.space(0.6); font.pixelSize: Math.max(7, lane.tiny - 1) }
       }
       // Strip rail: the whole scrolling strip as column widths, the visible
       // viewport boxed in sand. Segments focus their column.
@@ -274,6 +277,7 @@ Rectangle {
         Accessible.name: "Layout " + WM.modeName(lane.shownMode) + ". Click to cycle"
         Label {
           id: chipText
+          textFormat: Text.PlainText
           anchors.centerIn: parent
           text: WM.modeGlyph(lane.shownMode) + " " + WM.modeName(lane.shownMode).toUpperCase()
           color: lane.shownMode === "scrolling" ? lane.deck.sand : lane.pane.muted
@@ -326,6 +330,7 @@ Rectangle {
         color: Util.alpha(lane.pane.fg, 0.04)
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Style.spacing.hairline; color: lane.pane.gridLine }
         Label {
+          textFormat: Text.PlainText
           x: Style.space(6); anchors.verticalCenter: parent.verticalCenter
           width: parent.width - Style.space(12)
           // Only where the bar band is tall enough to hold it without
@@ -395,7 +400,7 @@ Rectangle {
             z: 4
             anchors.fill: parent
             color: Util.alpha(lane.deck.sand, 0.18)
-            Label { anchors.centerIn: parent; visible: parent.height >= Style.space(30); text: "⇄ SWAP"; color: lane.deck.sand; font.weight: Font.Bold; font.letterSpacing: Style.space(0.8) }
+            Label { textFormat: Text.PlainText; anchors.centerIn: parent; visible: parent.height >= Style.space(30); text: "⇄ SWAP"; color: lane.deck.sand; font.weight: Font.Bold; font.letterSpacing: Style.space(0.8) }
           }
           Rectangle {
             id: selectRing
@@ -420,10 +425,11 @@ Rectangle {
               anchors.leftMargin: Style.space(4); anchors.rightMargin: Style.space(5)
               spacing: Style.space(4)
               AppIcon { app: tile.app; size: Style.space(11) }
-              Label { text: tile.app.name; font.weight: Font.Bold; color: tile.focusedWin ? Commons.Color.accent : lane.pane.fg; Layout.maximumWidth: tile.width * 0.5 }
-              Label { Layout.fillWidth: true; text: tile.win.title; color: lane.pane.muted; visible: tile.width >= Style.space(110) }
+              Label { textFormat: Text.PlainText; text: tile.app.name; font.weight: Font.Bold; color: tile.focusedWin ? Commons.Color.accent : lane.pane.fg; Layout.maximumWidth: tile.width * 0.5 }
+              Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: tile.win.title; color: lane.pane.muted; visible: tile.width >= Style.space(110) }
               Item { Layout.fillWidth: true; visible: tile.width < Style.space(110) }
               Label {
+                textFormat: Text.PlainText
                 text: tile.modelData.flags
                 visible: text.length > 0 && tile.width >= Style.space(80)
                 color: lane.deck.sand
@@ -493,8 +499,9 @@ Rectangle {
         anchors.centerIn: parent
         visible: lane.windows.length === 0
         spacing: Style.space(3)
-        Label { anchors.horizontalCenter: parent.horizontalCenter; text: lane.shownId >= 1 ? "Empty workspace" : "No workspace"; color: lane.pane.muted; font.pixelSize: Style.font.caption }
+        Label { textFormat: Text.PlainText; anchors.horizontalCenter: parent.horizontalCenter; text: lane.shownId >= 1 ? "Empty workspace" : "No workspace"; color: lane.pane.muted; font.pixelSize: Style.font.caption }
         Label {
+          textFormat: Text.PlainText
           objectName: "emptyHint"
           anchors.horizontalCenter: parent.horizontalCenter
           // Wraps inside a narrow stage instead of running past its edges.
@@ -514,6 +521,7 @@ Rectangle {
         color: Util.alpha("#000000", lane.pane.lightTheme ? 0.32 : 0.52)
         MouseArea { anchors.fill: parent }
         Label {
+          textFormat: Text.PlainText
           x: Style.space(8); y: parent.height - height - Style.space(7)
           text: "SPECIAL:" + String(lane.info.special).toUpperCase() + " OPEN"
           color: lane.deck.sand
@@ -528,7 +536,7 @@ Rectangle {
           Accessible.name: "Hide special workspace " + lane.info.special
           onClicked: lane.deck.act("hideSpecial", {name: lane.info.special, monitor: lane.info.name}, false)
           background: Rectangle { radius: Style.space(5); color: lane.pane.trackFill; border.width: Style.spacing.hairline; border.color: lane.deck.sand }
-          contentItem: Label { id: hideText; text: "Hide"; color: lane.pane.fg; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+          contentItem: Label { id: hideText; textFormat: Text.PlainText; text: "Hide"; color: lane.pane.fg; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
         }
       }
     }
@@ -647,6 +655,7 @@ Rectangle {
                   spacing: Style.space(5)
                   Label {
                     id: tabNumber
+                    textFormat: Text.PlainText
                     text: tab.modelData.number || "·"
                     font.pixelSize: lane.compact ? Style.font.caption : Style.font.body
                     font.weight: Font.Bold
@@ -655,6 +664,7 @@ Rectangle {
                   }
                   Label {
                     id: tabLabel
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: !tab.renaming
                     text: tab.modelData.label || (tab.modelData.guest ? "guest" : "")
@@ -664,6 +674,7 @@ Rectangle {
                   }
                   Label {
                     id: tabMetaInline
+                    textFormat: Text.PlainText
                     objectName: "tabMetaInline"
                     visible: lane.compact
                     text: tab.modelData.meta + (tab.modelData.hasFullscreen ? " FULL" : "")
@@ -674,6 +685,7 @@ Rectangle {
                 }
                 Label {
                   id: tabMeta
+                  textFormat: Text.PlainText
                   objectName: "tabMeta"
                   visible: !lane.compact
                   Layout.fillWidth: true
@@ -717,7 +729,7 @@ Rectangle {
               color: dismissArea.containsMouse ? lane.pane.cardHover : "transparent"
               Accessible.role: Accessible.Button
               Accessible.name: "Discard new workspace " + tab.modelData.number
-              Label { anchors.centerIn: parent; text: "×"; color: dismissArea.containsMouse ? lane.pane.fg : lane.pane.dim; font.pixelSize: Style.font.caption; elide: Text.ElideNone }
+              Label { textFormat: Text.PlainText; anchors.centerIn: parent; text: "×"; color: dismissArea.containsMouse ? lane.pane.fg : lane.pane.dim; font.pixelSize: Style.font.caption; elide: Text.ElideNone }
               MouseArea { id: dismissArea; objectName: "draftDismissArea"; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lane.deck.dismissDraft(tab.modelData.id) }
             }
             TextField {
@@ -761,7 +773,7 @@ Rectangle {
           border.color: plusArea.containsMouse ? Commons.Color.accent : lane.pane.hairlineStrong
           Accessible.role: Accessible.Button
           Accessible.name: "New empty workspace " + lane.info.nextSlot + " on " + lane.info.name + " (Home only until a window moves in)"
-          Label { anchors.centerIn: parent; text: "+"; font.pixelSize: lane.compact ? Style.font.body : Style.font.subtitle; color: plusArea.containsMouse ? Commons.Color.accent : lane.pane.muted }
+          Label { textFormat: Text.PlainText; anchors.centerIn: parent; text: "+"; font.pixelSize: lane.compact ? Style.font.body : Style.font.subtitle; color: plusArea.containsMouse ? Commons.Color.accent : lane.pane.muted }
           MouseArea {
             id: plusArea
             anchors.fill: parent
@@ -783,7 +795,7 @@ Rectangle {
     color: lane.pane.stageFill
     border.width: Style.spacing.hairline
     border.color: Util.alpha(lane.deck.sand, 0.5)
-    Label { id: badgeText; anchors.centerIn: parent; color: lane.deck.sand; font.weight: Font.Bold }
+    Label { id: badgeText; textFormat: Text.PlainText; anchors.centerIn: parent; color: lane.deck.sand; font.weight: Font.Bold }
   }
 
   component AppIcon: Item {
@@ -809,6 +821,7 @@ Rectangle {
       radius: width * 0.3
       color: lane.pane ? lane.pane.accentSoft : "transparent"
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: String(appIcon.app && appIcon.app.name || "?").charAt(0).toUpperCase()
         color: Commons.Color.accent

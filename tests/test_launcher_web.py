@@ -54,6 +54,31 @@ class WebResultsTests(unittest.TestCase):
         self.assertEqual(request.call_count, 1)
         self.assertEqual(request.call_args.args[0].full_url, "https://custom.example/search?q=cats+%26+dogs")
 
+    def test_user_agent_tracks_manifest_version(self):
+        import json
+        version = json.loads((SOURCE.parent / "manifest.json").read_text(encoding="utf-8"))["version"]
+        self.assertEqual(web.user_agent(), f"Mozilla/5.0 (compatible; DiceyHome/{version})")
+        self.assertNotIn("DiceyHome/1.3", SOURCE.read_text(encoding="utf-8"))
+        engine = {"template": "https://example.com/search?q={searchTerms}"}
+        with patch.object(web.urllib.request, "urlopen", side_effect=OSError("offline")) as request:
+            with self.assertRaises(OSError):
+                web.search("dicey", engine)
+        self.assertEqual(request.call_args.args[0].get_header("User-agent"), web.user_agent())
+
+    def test_user_agent_falls_back_when_manifest_version_is_missing_or_unsafe(self):
+        with tempfile.TemporaryDirectory() as root:
+            module = Path(root) / "web-results.py"
+            shutil.copy(SOURCE, module)
+            loader = importlib.util.spec_from_file_location("launcher_web_copy", module)
+            copy = importlib.util.module_from_spec(loader)
+            loader.loader.exec_module(copy)
+            self.assertEqual(copy.user_agent(), "Mozilla/5.0 (compatible; DiceyHome)")
+            for value in ('"0.2.0\\r\\nX-Injected: 1"', "[]", '"1.3 (evil)"'):
+                (Path(root) / "manifest.json").write_text('{"version": %s}' % value, encoding="utf-8")
+                self.assertEqual(copy.user_agent(), "Mozilla/5.0 (compatible; DiceyHome)")
+            (Path(root) / "manifest.json").write_text('{"version": "9.8.7"}', encoding="utf-8")
+            self.assertEqual(copy.user_agent(), "Mozilla/5.0 (compatible; DiceyHome/9.8.7)")
+
     def test_native_browser_does_not_request_preview_from_another_provider(self):
         engine = {"browser": "Firefox", "name": "Browser default", "mode": "native", "desktop": "firefox.desktop"}
         with patch.object(web.browser_search, "resolve", return_value=engine), patch.object(web.urllib.request, "urlopen") as request:

@@ -473,9 +473,9 @@ FocusScope {
     property string subtitle
     Layout.fillWidth: true
     spacing: Style.space(6)
-    Label { text: parent.glyph; color: home.muted; font.pixelSize: Style.font.body }
-    Label { text: parent.title; font.pixelSize: Style.font.bodySmall; font.weight: Font.DemiBold }
-    Label { text: parent.subtitle; color: home.muted; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight }
+    Label { textFormat: Text.PlainText; text: parent.glyph; color: home.muted; font.pixelSize: Style.font.body }
+    Label { textFormat: Text.PlainText; text: parent.title; font.pixelSize: Style.font.bodySmall; font.weight: Font.DemiBold }
+    Label { textFormat: Text.PlainText; text: parent.subtitle; color: home.muted; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight }
   }
   component Pill: HomePill {
     fill: home.cardFill
@@ -492,7 +492,7 @@ FocusScope {
     color: home.trackFill
     border.width: Style.spacing.hairline
     border.color: home.hairlineStrong
-    Label { id: keyText; anchors.centerIn: parent; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.3) }
+    Label { id: keyText; textFormat: Text.PlainText; anchors.centerIn: parent; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.3) }
   }
   component SmallPill: HomePill {
     fill: home.trackFill
@@ -578,12 +578,14 @@ FocusScope {
         clip: true
         Label {
           id: clockText
+          textFormat: Text.PlainText
           text: Qt.formatDateTime(clock.date, "HH:mm")
           font.pixelSize: Math.round(Style.font.display * 0.88)
           font.weight: Font.DemiBold
           font.letterSpacing: -Style.space(0.8)
         }
         Label {
+          textFormat: Text.PlainText
           anchors.baseline: clockText.baseline
           text: Qt.formatDateTime(clock.date, "dddd, d MMMM").toUpperCase()
           color: home.muted
@@ -637,6 +639,7 @@ FocusScope {
               } else if (event.key === Qt.Key_Escape) { themePopup.close(); event.accepted = true }
             }
             Label {
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               visible: !services.themes.length
               text: "Loading themes…"
@@ -661,6 +664,7 @@ FocusScope {
                 border.color: themeRow.current ? Commons.Color.accent : home.hairlineStrong
               }
               Label {
+                textFormat: Text.PlainText
                 x: Style.space(24); anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - Style.space(8)
                 text: themeRow.modelData + (themeRow.current && services.pendingTheme ? "  · applying…" : "")
@@ -716,7 +720,7 @@ FocusScope {
         anchors.leftMargin: Style.space(12)
         anchors.rightMargin: Style.space(8)
         spacing: Style.space(8)
-        Label { text: "󰍉"; color: home.muted; font.pixelSize: Style.font.title }
+        Label { textFormat: Text.PlainText; text: "󰍉"; color: home.muted; font.pixelSize: Style.font.title }
         TextField {
           id: search
           Layout.fillWidth: true
@@ -829,12 +833,14 @@ FocusScope {
             Layout.leftMargin: Style.space(2)
             Layout.rightMargin: Style.space(2)
             Label {
+              textFormat: Text.PlainText
               text: home.headerText()
               color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.8)
               Layout.fillWidth: true
             }
             Label {
               id: matchCounter
+              textFormat: Text.PlainText
               color: home.muted
               readonly property string noun: home.picker ? "options" : home.query.trim() ? (home.gridState.total === 1 ? "match" : "matches")
                 : home.resting ? "commands" : home.allApps ? "apps" : "items"
@@ -947,6 +953,7 @@ FocusScope {
                     border.width: Style.spacing.hairline
                     border.color: app.activeFocus ? Util.alpha(Commons.Color.accent, 0.6) : home.hairlineStrong
                     Label {
+                      textFormat: Text.PlainText
                       anchors.centerIn: parent
                       text: app.glyph ? app.modelData.icon : ""
                       color: home.fg
@@ -983,6 +990,7 @@ FocusScope {
                     border.width: Style.spacing.hairline
                     border.color: Util.alpha(Commons.Color.accent, 0.4)
                     Label {
+                      textFormat: Text.PlainText
                       anchors.centerIn: parent
                       text: app.modelData.kind === "web-search" || app.modelData.kind === "web-result" ? "↗" : app.modelData.kind === "app" ? app.title.charAt(0).toUpperCase() : "›"
                       color: Commons.Color.accent
@@ -1003,6 +1011,7 @@ FocusScope {
                   border.color: app.activeFocus ? Commons.Color.accent : home.hairlineStrong
                   Label {
                     id: appLabel
+                    textFormat: Text.PlainText
                     objectName: "tileTitle"
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, app.width - Style.space(app.badge ? 8 : 18))
@@ -1019,6 +1028,7 @@ FocusScope {
                 }
                 Label {
                   id: tileCaption
+                  textFormat: Text.PlainText
                   objectName: "tileCaption"
                   visible: !!app.caption
                   anchors.horizontalCenter: parent.horizontalCenter
@@ -1034,6 +1044,7 @@ FocusScope {
               }
             }
             Label {
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               visible: home.gridState.items.length === 0
               text: home.calculator ? "No app matches · Enter copies " + home.calculator.label
@@ -1092,21 +1103,24 @@ FocusScope {
                       color: option.checked ? Commons.Color.accent : "transparent"
                       border.width: Style.spacing.hairline
                       border.color: option.checked ? Commons.Color.accent : home.hairlineStrong
-                      Label { anchors.centerIn: parent; text: option.checked ? "✓" : ""; color: home.onAccent; font.pixelSize: home.tiny }
+                      Label { textFormat: Text.PlainText; anchors.centerIn: parent; text: option.checked ? "✓" : ""; color: home.onAccent; font.pixelSize: home.tiny }
                     }
                     Label {
+                      textFormat: Text.PlainText
                       visible: !home.menu.dmenuMultiple && !!option.modelData.icon
                       text: option.modelData.icon || ""
                       font.family: option.modelData.iconFont || Style.font.menuFamily
                       color: home.muted
                     }
                     Label {
+                      textFormat: Text.PlainText
                       Layout.fillWidth: true
                       text: option.title
                       color: option.apply ? Commons.Color.accent : option.activeFocus ? home.fg : home.soft
                       font.pixelSize: Math.round(Style.font.caption * 1.05)
                     }
                     Label {
+                      textFormat: Text.PlainText
                       visible: !!option.modelData.detail
                       Layout.maximumWidth: option.width * 0.45
                       text: option.modelData.detail || ""
@@ -1142,6 +1156,7 @@ FocusScope {
                 anchors.rightMargin: Style.space(8)
                 spacing: Style.space(8)
                 Label {
+                  textFormat: Text.PlainText
                   Layout.fillWidth: true
                   text: Commons.I18n.t("common.uninstallConfirm").arg(home.menu && home.menu.deleteTarget ? home.menu.deleteTarget.label : "")
                   font.pixelSize: Style.font.bodySmall
@@ -1181,6 +1196,7 @@ FocusScope {
       Layout.fillWidth: true
       Layout.preferredHeight: Style.space(16)
       Label {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         color: home.muted
         font.pixelSize: home.tiny
@@ -1193,7 +1209,7 @@ FocusScope {
             + "  ·  Tab workspaces  ·  esc back"
           : "↑↓←→ commands  ·  ↵ open  ·  / search  ·  Tab workspaces  ·  Alt+1–0 preview  ·  esc close"
       }
-      Label { visible: home.width >= Style.space(780); text: "CONTROL PANE / LIVE SERVICES"; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.6) }
+      Label { textFormat: Text.PlainText; visible: home.width >= Style.space(780); text: "CONTROL PANE / LIVE SERVICES"; color: home.muted; font.pixelSize: home.tiny; font.letterSpacing: Style.space(0.6) }
     }
   }
 

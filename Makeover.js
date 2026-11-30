@@ -369,6 +369,7 @@ function transform(source, searchUrl, helperUrl) {
             border.color: Util.alpha(Commons.Color.accent, 0.35)
             Text {
               id: diceySearchIcon
+              textFormat: Text.PlainText
               visible: !root.dmenuActive
               anchors.left: parent.left
               anchors.leftMargin: Style.space(18)
@@ -413,6 +414,7 @@ function transform(source, searchUrl, helperUrl) {
   replace('                color: Util.alpha(root.foreground, 0.2)\n              }\n            }', `                color: Util.alpha(root.foreground, 0.12)
               }
               Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.leftMargin: Style.space(12)
                 anchors.verticalCenter: parent.verticalCenter
@@ -446,6 +448,7 @@ function transform(source, searchUrl, helperUrl) {
           visible: !root.dmenuActive
           Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: Style.spacing.hairline; color: Util.alpha(root.foreground, 0.12) }
           Text {
+            textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.topMargin: Style.space(5)
@@ -458,6 +461,7 @@ function transform(source, searchUrl, helperUrl) {
             elide: Text.ElideRight
           }
           Text {
+            textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Style.space(4)
@@ -483,6 +487,7 @@ function transform(source, searchUrl, helperUrl) {
             border.color: Util.alpha(Commons.Color.accent, 0.3)
             Text {
               id: diceyLayoutLabel
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               text: "Ctrl+Shift+F · Dicey Home"
               color: Commons.Color.accent

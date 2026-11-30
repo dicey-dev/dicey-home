@@ -54,7 +54,7 @@ production files and uses a separate preference ID, but is not a sandbox. Versio
 tooling does not publish/install. The same-user diagnostic IPC exposes current
 menu/search state; it is not a security boundary against other session processes.
 
-## Notification center (unreleased alpha)
+## Notification center
 
 The notification center reads the host's `live.json`/`history.json` read-only,
 bounded in size, and renders plain text, stripping markup tags and
@@ -73,3 +73,18 @@ app's desktop entry, else `omarchy-launch-webapp https://<host>/` or
 The shared singleton starts one shell-owned Python reader, not a notification
 daemon. The only host command is the public DND IPC (`isDnd`/`setDnd`). Removal
 state contains host keys and removal times only, no content. See [behavior and limitations](notifications.md).
+
+## 0.2.0 marketplace hardening
+
+- **Plain-text enforcement:** Every runtime QML `Text` and `Label` element (and
+  dynamically generated text elements in `Makeover.js`) explicitly sets
+  `textFormat: Text.PlainText` so untrusted dynamic strings (window titles, app
+  names, notifications, MPRIS metadata, search results) are never interpreted as
+  rich text. Enforced by `tests/test_plain_text.py`.
+- **Symlink-safe state writes:** `Launcher.qml` (`layout.json`) and
+  `home/NotificationStore.qml` (`notifications-removed.json`) now write through
+  `StateFile.qml` rather than `FileView`/`QSaveFile`. It verifies directory
+  ownership with `O_NOFOLLOW`, rejects non-regular files and symlinks on read,
+  and writes via an `O_EXCL|O_NOFOLLOW` mode-`0600` temp file atomically renamed
+  over the destination (`os.replace`), replacing a planted symlink rather than
+  following it. Enforced by `tests/test_state_file.py`.

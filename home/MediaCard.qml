@@ -145,8 +145,8 @@ Rectangle {
       Layout.fillHeight: false
       Layout.preferredHeight: Style.space(18)
       spacing: Style.space(6)
-      Label { text: "󰝚"; color: card.pane.muted; font.pixelSize: Style.font.body }
-      Label { text: card.narrow ? "Playing" : "Currently Playing"; font.pixelSize: Style.font.bodySmall; font.weight: Font.DemiBold; elide: Text.ElideNone }
+      Label { textFormat: Text.PlainText; text: "󰝚"; color: card.pane.muted; font.pixelSize: Style.font.body }
+      Label { textFormat: Text.PlainText; text: card.narrow ? "Playing" : "Currently Playing"; font.pixelSize: Style.font.bodySmall; font.weight: Font.DemiBold; elide: Text.ElideNone }
       Row {
         id: equalizer
         visible: card.hasPlayer
@@ -176,6 +176,7 @@ Rectangle {
       }
       Label {
         id: statusLabel
+        textFormat: Text.PlainText
         text: card.status + (card.telemetry && card.telemetry.players.length > 1 ? "  ▾" : "")
         color: switcherArea.containsMouse ? card.fg : card.pane.muted
         Layout.fillWidth: true
@@ -228,6 +229,7 @@ Rectangle {
                   border.color: playerRow.current ? card.accent : card.pane.hairlineStrong
                 }
                 Label {
+                  textFormat: Text.PlainText
                   x: Style.space(24); anchors.verticalCenter: parent.verticalCenter
                   width: parent.width - x - Style.space(8)
                   text: (playerRow.modelData.identity || "Player") + (playerRow.modelData.isPlaying ? "  · playing" : "")
@@ -363,6 +365,7 @@ Rectangle {
               color: Qt.tint(card.accent, Util.alpha("#ffffff", 0.35))
             }
             Label {
+              textFormat: Text.PlainText
               x: Style.space(8); y: Style.space(7)
               width: parent.width - Style.space(14)
               text: card.hasPlayer ? (card.player.trackAlbum || card.player.identity || "").toUpperCase() : ""
@@ -463,6 +466,7 @@ Rectangle {
         Layout.fillHeight: true
         spacing: 0
         Label {
+          textFormat: Text.PlainText
           Layout.fillWidth: true
           text: {
             if (!card.hasPlayer) return "IDLE · NO MPRIS PLAYER"
@@ -476,6 +480,7 @@ Rectangle {
         }
         Label {
           id: titleLabel
+          textFormat: Text.PlainText
           Layout.fillWidth: true
           Layout.topMargin: Style.space(3)
           text: card.hasPlayer ? card.player.trackTitle || "Untitled track" : "Nothing playing"
@@ -493,6 +498,7 @@ Rectangle {
           }
         }
         Label {
+          textFormat: Text.PlainText
           Layout.fillWidth: true
           text: card.hasPlayer ? [card.player.trackArtist, card.player.trackAlbum].filter(function(part) { return !!part }).join(" · ") || card.player.identity || ""
             : "Start a media player to connect."
@@ -534,6 +540,7 @@ Rectangle {
             clip: true
             Label {
               id: mprisCaption
+              textFormat: Text.PlainText
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
               visible: !card.narrow && card.hasPlayer && implicitWidth <= parent.width
@@ -555,6 +562,7 @@ Rectangle {
       spacing: Style.space(8)
       readonly property bool seekable: card.hasPlayer && card.player.canSeek && card.player.positionSupported && card.player.lengthSupported
       Label {
+        textFormat: Text.PlainText
         Layout.preferredWidth: Style.space(30)
         text: card.hasPlayer && card.player.positionSupported ? Model.elapsed(card.player.position) : "–"
         color: card.pane.muted; font.pixelSize: card.tiny
@@ -568,6 +576,7 @@ Rectangle {
         onMoved: card.telemetry.seek(value)
       }
       Label {
+        textFormat: Text.PlainText
         Layout.preferredWidth: Style.space(30)
         horizontalAlignment: Text.AlignRight
         text: card.hasPlayer && card.player.lengthSupported ? Model.elapsed(card.player.length) : "–"
@@ -602,6 +611,7 @@ Rectangle {
           border.color: muteButton.activeFocus ? card.accent : card.pane.hairline
         }
         contentItem: Text {
+          textFormat: Text.PlainText
           text: volumeRow.muted ? "󰝟" : "󰕾"
           horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
           font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption
@@ -618,6 +628,7 @@ Rectangle {
         Keys.onReleased: function(event) { if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) card.telemetry.volume(value) }
       }
       Label {
+        textFormat: Text.PlainText
         Layout.preferredWidth: Style.space(34)
         horizontalAlignment: Text.AlignRight
         text: volumeRow.available ? volumeRow.audio.volume + "%" : "—"
@@ -626,6 +637,7 @@ Rectangle {
       }
       Label {
         id: sinkLabel
+        textFormat: Text.PlainText
         visible: !card.narrow && text.length > 0
         Layout.maximumWidth: Style.space(110)
         text: volumeRow.available ? volumeRow.audio.sinkName || "" : ""

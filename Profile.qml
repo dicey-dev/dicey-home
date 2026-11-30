@@ -56,6 +56,7 @@ Item {
       font.weight: Font.Medium
     }
     Text {
+      textFormat: Text.PlainText
       width: parent.width
       text: "LOCAL SESSION"
       horizontalAlignment: Text.AlignRight
@@ -78,6 +79,7 @@ Item {
     border.color: Util.alpha(Commons.Color.accent, 0.45)
 
     Text {
+      textFormat: Text.PlainText
       anchors.centerIn: parent
       visible: !profile.pictureReady
       text: profile.initials

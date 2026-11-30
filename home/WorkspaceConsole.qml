@@ -752,6 +752,7 @@ Rectangle {
     font.pixelSize: deck.tiny
   }
   component Kicker: Label {
+    textFormat: Text.PlainText
     font.weight: Font.Bold
     font.letterSpacing: Style.space(0.9)
     color: deck.pane.muted
@@ -808,6 +809,7 @@ Rectangle {
       radius: width * 0.3
       color: deck.pane ? deck.pane.accentSoft : "transparent"
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: String(appIcon.app && appIcon.app.name || "?").charAt(0).toUpperCase()
         color: Commons.Color.accent
@@ -837,7 +839,7 @@ Rectangle {
       x: Style.space(3); anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(4)
       AppIcon { app: windowChip.app; size: Style.space(13); anchors.verticalCenter: parent.verticalCenter }
-      Label { text: windowChip.app.name; color: deck.pane.soft; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, Style.space(90)) }
+      Label { textFormat: Text.PlainText; text: windowChip.app.name; color: deck.pane.soft; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, Style.space(90)) }
     }
     MouseArea {
       id: windowChipArea
@@ -882,6 +884,7 @@ Rectangle {
       anchors.centerIn: parent
       width: parent.width - Style.space(4)
       Label {
+        textFormat: Text.PlainText
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         text: keycap.cap.special ? "S" : keycap.cap.fresh ? "+" + keycap.cap.number : String(keycap.cap.number)
@@ -892,6 +895,7 @@ Rectangle {
       // The label shows whole or falls back to the mode / nothing; never "Design …".
       Label {
         id: capLabel
+        textFormat: Text.PlainText
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         readonly property string fallback: keycap.cap.mode ? WM.modeGlyph(keycap.cap.mode) : ""
@@ -937,6 +941,7 @@ Rectangle {
         RowLayout {
           spacing: Style.space(7)
           Label {
+            textFormat: Text.PlainText
             text: "04 /"
             color: deck.pane.dim
             font.pixelSize: Style.font.caption
@@ -944,6 +949,7 @@ Rectangle {
             font.letterSpacing: Style.space(1.2)
           }
           Label {
+            textFormat: Text.PlainText
             text: "WORKSPACES"
             font.pixelSize: Style.font.caption
             font.weight: Font.Bold
@@ -959,6 +965,7 @@ Rectangle {
             border.color: Util.alpha(Commons.Color.accent, 0.3)
             Label {
               id: tagText
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               text: "Hyprland" + (deck.ready && deck.snapshot.hyprland.version ? " " + deck.snapshot.hyprland.version : "") + (deck.selectedLane ? " · " + WM.modeName(deck.selectedLane.mode).toLowerCase() : "") + (deck.service.fixture ? " · fixture" : "")
               color: Commons.Color.accent
@@ -967,6 +974,7 @@ Rectangle {
           }
         }
         Label {
+          textFormat: Text.PlainText
           Layout.fillWidth: true
           text: !deck.ready ? (deck.service.error ? deck.errorMessages[deck.service.error] || deck.service.error : "Connecting to Hyprland…")
             : deck.laneInfos.length + (deck.laneInfos.length === 1 ? " output" : " outputs") + "  ·  " + deck.snapshot.workspaces.length + " workspaces  ·  "
@@ -976,6 +984,7 @@ Rectangle {
       }
       Label {
         id: errorLine
+        textFormat: Text.PlainText
         visible: deck.errorText.length > 0 || (deck.ready && !!deck.service.error)
         Layout.maximumWidth: deck.width * 0.42
         text: deck.errorText || deck.errorMessages[deck.service.error] || ""
@@ -1012,6 +1021,7 @@ Rectangle {
         }
       }
       Label {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: !deck.ready
         text: deck.service.error === "ipc-unavailable" ? "Hyprland IPC unavailable · retrying every second" : "Reading workspaces…"
@@ -1072,12 +1082,14 @@ Rectangle {
               readonly property var ws: WM.workspaceById(deck.snapshot, deck.selectedWorkspace)
               Label {
                 id: scopeFull
+                textFormat: Text.PlainText
                 visible: implicitWidth <= parent.width
                 text: deck.scope === "all" || !parent.ws ? deck.rows.length + " windows" : parent.ws.monitor + " · " + WM.modeName(parent.ws.mode).toLowerCase() + " · " + deck.rows.length + " windows"
                 color: deck.pane.dim
                 elide: Text.ElideNone
               }
               Label {
+                textFormat: Text.PlainText
                 visible: !scopeFull.visible && implicitWidth <= parent.width
                 text: deck.rows.length + (deck.rows.length === 1 ? " window" : " windows")
                 color: deck.pane.dim
@@ -1121,6 +1133,7 @@ Rectangle {
             }
             currentIndex: -1
             Label {
+              textFormat: Text.PlainText
               objectName: "emptyRows"
               anchors.centerIn: parent
               width: Math.min(implicitWidth, windowList.width - Style.space(16))
@@ -1151,6 +1164,7 @@ Rectangle {
               Component.onCompleted: if (!header) deck.registerTarget(rowItem)
               Component.onDestruction: deck.unregisterTarget(rowItem)
               Label {
+                textFormat: Text.PlainText
                 visible: rowItem.header
                 x: Style.space(6); anchors.bottom: parent.bottom; anchors.bottomMargin: Style.space(2)
                 objectName: rowItem.header ? "allHeader" : ""
@@ -1185,16 +1199,17 @@ Rectangle {
                   anchors.fill: parent
                   anchors.leftMargin: Style.space(6); anchors.rightMargin: Style.space(5)
                   spacing: Style.space(7)
-                  Label { text: "⠿"; color: deck.pane.dim; opacity: 0.7 }
+                  Label { textFormat: Text.PlainText; text: "⠿"; color: deck.pane.dim; opacity: 0.7 }
                   AppIcon { app: rowItem.app; size: Style.space(16) }
                   Label {
+                    textFormat: Text.PlainText
                     text: rowItem.app.name || ""
                     font.pixelSize: Style.font.caption
                     font.weight: Font.DemiBold
                     color: rowItem.modelData.focused ? Commons.Color.accent : deck.pane.fg
                     Layout.maximumWidth: Style.space(120)
                   }
-                  Label { Layout.fillWidth: true; Layout.minimumWidth: Style.space(20); text: rowItem.modelData.title || ""; color: deck.pane.muted }
+                  Label { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: Style.space(20); text: rowItem.modelData.title || ""; color: deck.pane.muted }
                   Repeater {
                     model: rowItem.header ? [] : rowItem.modelData.chips
                     Rectangle {
@@ -1209,6 +1224,7 @@ Rectangle {
                       border.color: floaty ? Util.alpha(Commons.Color.accent, 0.35) : deck.pane.hairline
                       Label {
                         id: chipLabel
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: parent.modelData.toUpperCase()
                         color: parent.column ? deck.sand : parent.floaty ? Commons.Color.accent : deck.pane.muted
@@ -1261,6 +1277,7 @@ Rectangle {
               Kicker { visible: strip.wide; text: deck.selectedWindow ? "SELECTED" : "FOCUSED"; color: deck.sand; font.pixelSize: Math.max(7, deck.tiny - 1) }
               Label {
                 id: stripName
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.space(32)
                 Layout.preferredWidth: 0
@@ -1278,6 +1295,7 @@ Rectangle {
                 clip: true
                 Label {
                   id: stripMeta
+                  textFormat: Text.PlainText
                   anchors.verticalCenter: parent.verticalCenter
                   visible: !!strip.win && implicitWidth <= parent.width
                   text: strip.win ? "class " + strip.win["class"] + "   pid " + strip.win.pid : ""
@@ -1325,6 +1343,7 @@ Rectangle {
               clip: true
               Label {
                 id: stashHint
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 visible: implicitWidth <= parent.width
                 text: "drop to stash"
@@ -1362,6 +1381,7 @@ Rectangle {
                 anchors.leftMargin: Style.space(8); anchors.rightMargin: Style.space(5)
                 spacing: Style.space(7)
                 Label {
+                  textFormat: Text.PlainText
                   text: well.minimized ? "Minimized (dock)" : "special:" + well.modelData.name
                   font.pixelSize: Style.font.caption
                   font.weight: Font.DemiBold
@@ -1378,7 +1398,7 @@ Rectangle {
                       model: well.members
                       WindowChip { required property var modelData; win: modelData; minimized: well.minimized }
                     }
-                    Label { visible: well.members.length === 0; text: "empty"; color: deck.pane.dim; anchors.verticalCenter: parent.verticalCenter }
+                    Label { textFormat: Text.PlainText; visible: well.members.length === 0; text: "empty"; color: deck.pane.dim; anchors.verticalCenter: parent.verticalCenter }
                   }
                 }
                 Chip {
@@ -1396,7 +1416,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: !lower.tight
             Kicker { text: "SEND " + (specials.win ? deck.appInfo(specials.win["class"]).name.toUpperCase() : "WINDOW"); Layout.fillWidth: true }
-            Label { text: "⇧1–0 · or drag"; color: deck.pane.dim }
+            Label { textFormat: Text.PlainText; text: "⇧1–0 · or drag"; color: deck.pane.dim }
           }
           // Send-to keycaps for the selected lane: existing slots scroll
           // sideways when they do not fit; the next free slot (+N) and
@@ -1488,6 +1508,7 @@ Rectangle {
                 clip: true
                 Label {
                   id: wsMeta
+                  textFormat: Text.PlainText
                   anchors.right: parent.right
                   visible: implicitWidth <= parent.width
                   text: workspaceActions.ws ? workspaceActions.ws.windows + " windows · " + workspaceActions.ws.monitor
@@ -1560,7 +1581,7 @@ Rectangle {
       x: Style.space(7); anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(6)
       AppIcon { visible: deck.drag.kind === "window"; app: deck.drag.app || ({}); size: Style.space(14); anchors.verticalCenter: parent.verticalCenter }
-      Label { text: (deck.drag.label || "") + (deck.dropHover ? "  →" : ""); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+      Label { textFormat: Text.PlainText; text: (deck.drag.label || "") + (deck.dropHover ? "  →" : ""); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
     }
   }
 }

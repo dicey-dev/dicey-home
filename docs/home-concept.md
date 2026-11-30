@@ -77,8 +77,8 @@ is an implementation decision to make after reviewing the design.
 ## Concept 02 — workspaces and relocated media
 
 The redesign replaces the native **In the flow** / **Make space** utilities
-row (Currently Playing + Focus & Session) with `04 / WORKSPACES`, studied in
-`mockups/workspace-opus/` (see `preview.png` and `preview-glass-idle.png`). The
+row (Currently Playing + Focus & Session) with `04 / WORKSPACES`, implemented
+natively in `home/WorkspaceConsole.qml` and `workspaces.py`. The
 centre column becomes apps above a workspace console: one lane per monitor
 drawn to its real aspect and window geometry, workspace tabs, a window
 inspector and a specials / send-to panel. Currently Playing moves to the top of

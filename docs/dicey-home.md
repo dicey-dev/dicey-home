@@ -228,13 +228,14 @@ second even if Hyprland stalls.
 makes the console read a fixture instead of Hyprland; actions then run as dry
 runs.
 
-**Edit tiles** exposes hide/show controls; **Restore tiles** restores the default
-set. Layout and hidden tiles are saved immediately and survive opens, shell
-restarts, and plugin reinstalls. The existing fullscreen preference migrates to
-Dicey Home. Root/Apps use Dicey Home when selected; other routes and
-selection/input dialogs retain the compact stock presentation without changing
-that preference. Escape clears search, exits editing, returns from All apps to
-the home tiles, or closes the launcher. Ctrl+Shift+F changes the saved layout.
+Layout and hidden tiles are saved immediately and survive opens, shell restarts,
+and plugin reinstalls. The existing fullscreen preference migrates to Dicey
+Home. Root, Apps, submenus, and follow-up pickers launched from Home open inside
+Dicey Home when selected; standalone pickers and dmenu dialogs opened from
+keybindings or external scripts retain the compact card without changing that
+preference. Escape clears search, backs out of submenus or All apps, or closes
+the launcher. Ctrl+Shift+F switches between Home and the compact palette at the
+current route and updates the saved layout.
 
 The preference is stored outside the plugin at
 `~/.local/state/omarchy/dicey.home/layout.json` (or under `$XDG_STATE_HOME`

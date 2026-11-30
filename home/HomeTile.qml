@@ -14,8 +14,8 @@ BorderSurface {
   property string iconSource: ""
   property real iconSize: Style.space(44)
   readonly property bool iconReady: appIcon.status === Image.Ready
-  property color foreground: Color.menu.text
-  property color tileColor: Qt.tint(Color.menu.background, Util.alpha(Color.menu.text, 0.045))
+  property color foreground: Commons.Color.menu.text
+  property color tileColor: Qt.tint(Commons.Color.menu.background, Util.alpha(Commons.Color.menu.text, 0.045))
   property bool interactive: true
   property bool editing: false
   property bool pinned: true
@@ -78,6 +78,7 @@ BorderSurface {
     anchors.leftMargin: Style.space(16); anchors.rightMargin: Style.space(16)
     anchors.topMargin: Style.space(12); anchors.bottomMargin: Style.space(10)
     Text {
+      textFormat: Text.PlainText
       visible: tile.glyph !== "" && !tile.iconReady
       anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
       text: tile.glyph

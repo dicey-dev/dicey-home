@@ -2,7 +2,7 @@
 
 ## Structure and the Omarchy contract
 
-This repository follows [Omaplug](https://github.com/fross100/omaplug): root
+This repository follows the Omaplug plugin layout: root
 manifest/public QML entry points and runtime helpers, feature components in
 `home/`, one `tests/run.sh` entry point, README and license. `scripts/` and
 `docs/` are development tooling. `mockups/` is design material, not the runtime.

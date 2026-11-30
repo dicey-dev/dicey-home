@@ -13,10 +13,9 @@ theme.
 
 ![Dicey Home: notifications and media on the left, 02 / COMMANDS with the Omarchy menu above the 04 / WORKSPACES console, and the 03 / HARDWARE monitor on the right](preview.png)
 
-**Alpha software (0.x).** The tagged baseline is **v0.1.0**, before the
-notification work. Notifications on `main` are unfinished, untagged development;
-they are not a released or marketplace-ready feature. Compatibility may change.
-Omarchy updates follow `main`, not tags, so an ordinary update includes that WIP.
+**Alpha software (0.x).** The current release is **v0.2.0**. Interfaces and
+compatibility with upstream Omarchy releases may change between `0.x` versions.
+`omarchy plugin update` follows `main`, not SemVer tags.
 
 The plugin ID is **`dicey.home`**. This is an independent repository; no other
 Dicey checkout, installer, or synchronization service is required.
@@ -84,9 +83,28 @@ omarchy plugin add https://github.com/dicey-dev/dicey-home.git
 omarchy plugin enable dicey.home
 ```
 
-Uses the installed Omarchy menu, Quickshell/MPRIS, `wl-copy`, Python 3
-(standard library only), `pactl`, `nmcli`, XDG tools, and `notify-send`. `btop`,
-and `ncdu` controls honor availability.
+### Runtime dependencies
+
+No build, privilege elevation, background installer, or extra daemon is
+required. Omarchy supplies the core runtime tools; optional tools are checked at
+runtime and degrade gracefully when absent:
+
+- **Omarchy Shell & helpers:** `omarchy`, `omarchy-shell`,
+  `omarchy-theme-list`, `omarchy-theme-current`, `omarchy-theme-set`,
+  `omarchy-hyprland-focus-app`, `omarchy-hyprland-workspace-layout-toggle`,
+  `omarchy-audio-output-sink`, `omarchy-cmd-default-browser`, and
+  `omarchy-launch-webapp`
+- **Desktop runtime:** Qt 6.12, Quickshell 0.3.2 (MPRIS), Hyprland 0.56+
+  (`hyprctl`, Hyprland IPC socket, and Lua `hl.dsp`), and Python 3 (standard
+  library only)
+- **System CLI tools:** `pactl` (`libpulse`), `wl-copy` (`wl-clipboard`),
+  `notify-send` (`libnotify`), XDG tools (`xdg-open`, `xdg-settings`,
+  `xdg-mime`, `xdg-terminal-exec`), `uwsm-app` (and `gtk-launch` for desktop
+  entry launching/matching), and coreutils (`bash`, `stat`, `mkdir`)
+- **Optional tools:** `wpctl` (WirePlumber fallback for audio sink name),
+  `nvidia-smi` (NVIDIA GPU utilization), `btop` (Hardware console process/system
+  view), and `ncdu` (Storage tile; falls back to the default file manager via
+  `xdg-open`)
 
 ## Configuration
 
@@ -105,10 +123,11 @@ Preferences live under `$XDG_STATE_HOME/omarchy/dicey.home` (default
 
 ## Compatibility, updates and privacy
 
-Tested on **Omarchy 4.0.6 / Quattro, Qt 6.12 and Quickshell 0.3.2**. The installed
-menu is adapted with checked anchors; an unsupported upstream menu falls back
-to its stock implementation instead of applying a partial transformation.
-Other Omarchy releases are not yet a tested compatibility promise.
+Tested on **Omarchy 4.5.0 / Quattro (`omarchy 4.5.0-3`), Qt 6.12, Quickshell
+0.3.2, and Hyprland 0.56**. The installed menu is adapted with checked anchors;
+an unsupported upstream menu falls back to its stock implementation instead of
+applying a partial transformation. Other Omarchy releases are not yet a tested
+compatibility promise.
 
 ```bash
 omarchy plugin update dicey.home
@@ -121,11 +140,8 @@ and migrating a manually copied install. The clone-source metadata deliberately
 keeps existing `omarchy.menu` shortcuts and stock-menu restoration working.
 
 No build, privilege elevation, background installer, additional daemon or remote
-build is required. Omarchy normally supplies the runtime tools; optional tiles
-are unavailable when their applications are absent. `pactl` comes from
-`libpulse`, `nmcli` from `networkmanager`, `wl-copy` from `wl-clipboard`, and
-`notify-send` from `libnotify`. XDG helpers and a configured default browser are
-needed for browser/file actions. See [Security boundaries](docs/security-review.md):
+build is required. A configured default browser and XDG helpers are needed for
+browser/file actions. See [Security boundaries](docs/security-review.md):
 search queries may go to your configured engine while typing, browser search
 preferences are read-only, and avatars/media artwork come from your session.
 Notification text is read locally from Omarchy's `live.json`/`history.json`; it is
@@ -134,16 +150,6 @@ shell-owned Python helper watches those files while Home is loaded. Only the
 keys of removed entries (no content) are stored in Home's own state. Notification
 content renders as plain text; sender images, URLs and stored commands are not
 loaded or executed. The only host command is DND, through public IPC.
-
-### Known issues on newer hosts
-
-Observed on Omarchy 4.5.0 (Qt 6.12, Quickshell 0.3.2), outside the tested range:
-
-- Earlier Home builds referred to theme colors as bare `Color.menu.*`, which
-  this Qt build resolves to Qt's own `Color` type (a light background with dark
-  tiles). Home now uses `Commons.Color.*`.
-- The Quiet mode tile can show **UNKNOWN** where the host no longer offers the
-  `dndState` notification call.
 
 ## Rollback and removal
 
@@ -168,7 +174,7 @@ Tests use `python3` and `node` from `PATH`, with no npm/pip dependencies or
 hardcoded interpreter paths in the test runner. Node is test-only. Installed
 Python helpers remain a separate runtime dependency. Internal dashboard
 components live in `home/`, following the feature-folder organization used by
-[Omaplug](https://github.com/fross100/omaplug).
+Omaplug.
 
 `tests/run.sh --compat` uses the installed Omarchy menu source. The separate
 `tests/verify_*.py` checks operate the real desktop and may restart the shell;
