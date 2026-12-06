@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 const M = require('../home/WorkspaceModel.js');
 
@@ -313,18 +314,30 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
 
 // ---------------------------------------------------------------- B13: layout steps and labels
 {
-  assert.equal(M.layoutStep('dwindle', 'scrolling'), 1);
-  assert.equal(M.layoutStep('scrolling', 'floating'), 1);
-  assert.equal(M.layoutStep('floating', 'dwindle'), 1);
-  assert.equal(M.layoutStep('dwindle', 'floating'), -1);
-  assert.equal(M.layoutStep('scrolling', 'dwindle'), -1);
-  assert.equal(M.layoutStep('floating', 'scrolling'), -1);
+  // Omarchy 4.6: next is dwindle -> floating -> scrolling -> dwindle, back the reverse.
+  assert.deepEqual(M.MODES, ['dwindle', 'floating', 'scrolling']);
+  assert.equal(M.layoutStep('dwindle', 'floating'), 1);
+  assert.equal(M.layoutStep('floating', 'scrolling'), 1);
+  assert.equal(M.layoutStep('scrolling', 'dwindle'), 1);
+  assert.equal(M.layoutStep('dwindle', 'scrolling'), -1);
+  assert.equal(M.layoutStep('scrolling', 'floating'), -1);
+  assert.equal(M.layoutStep('floating', 'dwindle'), -1);
   for (const mode of M.MODES) assert.equal(M.layoutStep(mode, mode), 0);
   assert.equal(M.layoutStep('tiling', 'dwindle'), null);
   assert.equal(M.layoutStep('dwindle', undefined), null);
-  assert.equal(M.nextMode('floating'), 'dwindle');
-  assert.equal(M.nextMode('dwindle', true), 'floating');
-  assert.equal(M.nextMode('bogus'), 'scrolling');
+  assert.equal(M.nextMode('scrolling'), 'dwindle');
+  assert.equal(M.nextMode('dwindle', true), 'scrolling');
+  assert.equal(M.nextMode('bogus'), 'floating');
+  // The installed toggle script agrees with the model's cycle (skipped where Omarchy is absent).
+  const toggle = path.join(process.env.OMARCHY_PATH || '/usr/share/omarchy', 'bin/omarchy-hyprland-workspace-layout-toggle');
+  if (fs.existsSync(toggle)) {
+    const script = fs.readFileSync(toggle, 'utf8');
+    for (const [target, back] of [['next', false], ['back', true]]) {
+      const arms = script.match(new RegExp('\\[\\[ \\$TARGET == "' + target + '" \\]\\]; then\\n\\s*case "\\$CURRENT_MODE" in\\n([\\s\\S]*?)\\n\\s*esac'))[1];
+      const table = Object.fromEntries([...arms.matchAll(/(\w+)\) NEW_MODE=(\w+) ;;/g)].map(m => [m[1], m[2]]));
+      for (const mode of M.MODES) assert.equal(M.nextMode(mode, back), table[mode] || 'dwindle', target + ' from ' + mode);
+    }
+  }
   // The Python planner agrees: one toggle forward, one back.
   const dual = snap('dual-stacked');
   for (const target of M.MODES) {

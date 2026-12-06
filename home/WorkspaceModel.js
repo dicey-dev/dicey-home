@@ -6,7 +6,7 @@
 // logical origin and size. A "stage" is the rectangle a monitor is drawn into.
 
 var SLOTS = 10
-var MODES = ["dwindle", "scrolling", "floating"]
+var MODES = ["dwindle", "floating", "scrolling"]
 var GLYPHS = {dwindle: "󱓻", scrolling: "󰝥", floating: "󰔶"}
 var MODE_NAMES = {dwindle: "Tiling", scrolling: "Scrolling", floating: "Floating"}
 
@@ -564,7 +564,7 @@ function stepSelection(keys, current, delta) {
   return list[Math.max(0, Math.min(list.length - 1, index + Math.round(num(delta))))]
 }
 
-// Toggle steps from `current` to `target` on dwindle -> scrolling -> floating:
+// Toggle steps from `current` to `target` on dwindle -> floating -> scrolling (Omarchy 4.6):
 // 0 none, 1 = `toggle`, -1 = `toggle back`; null for unknown modes.
 function layoutStep(current, target) {
   var a = MODES.indexOf(current), b = MODES.indexOf(target)

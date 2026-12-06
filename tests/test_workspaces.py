@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import signal
 import socket
 import subprocess
@@ -221,6 +222,51 @@ class ModeResolution(unittest.TestCase):
                 fake.close()
         self.assertEqual({w["id"]: w["mode"] for w in snapshot["workspaces"]}, {1: "scrolling", 3: "floating"})
         self.assertTrue(snapshot["caps"]["omarchyWorkspaces"])
+
+    def gather_monitor_workspaces(self, **files):
+        """gather()'s raw monitorWorkspaces text with the given state files ({relative path: content})."""
+        with tempfile.TemporaryDirectory() as directory:
+            for relative, content in files.items():
+                target = Path(directory) / "omarchy" / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content)
+            fake = FakeHyprland(directory, raw("single"))
+            try:
+                env = {"XDG_STATE_HOME": directory, "XDG_RUNTIME_DIR": directory, "HYPRLAND_INSTANCE_SIGNATURE": "sig"}
+                with patched_env(env):
+                    return ws.gather()["monitorWorkspaces"]
+            finally:
+                fake.close()
+
+    def test_gather_reads_the_omarchy_4_6_monitor_workspaces_path(self):
+        self.assertEqual(self.gather_monitor_workspaces(**{"monitors/workspaces": "0\teDP-1\tPanel\n"}), "0\teDP-1\tPanel\n")
+        # The 4.6 file wins while an older install's leftover is still on disk.
+        self.assertEqual(self.gather_monitor_workspaces(**{"monitors/workspaces": "1\teDP-1\tPanel\n", "monitor-workspaces": "0\teDP-1\tOld\n"}),
+                         "1\teDP-1\tPanel\n")
+        # Older Omarchy releases keep the file one level up.
+        self.assertEqual(self.gather_monitor_workspaces(**{"monitor-workspaces": "0\teDP-1\tOld\n"}), "0\teDP-1\tOld\n")
+        self.assertIsNone(self.gather_monitor_workspaces())
+        # The real Omarchy 4.6 file feeds the same normalizer, so blocks and the omarchyWorkspaces cap survive.
+        base = copy.deepcopy(raw("single"))
+        base["monitorWorkspaces"] = self.gather_monitor_workspaces(**{"monitors/workspaces": "0\teDP-1\tPanel\n"})
+        self.assertTrue(ws.normalize(base)["caps"]["omarchyWorkspaces"])
+
+    def test_layout_cycle_matches_the_installed_omarchy_toggle(self):
+        self.assertEqual(ws.MODES, ("dwindle", "floating", "scrolling"))
+        script = Path(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy")) / "bin/omarchy-hyprland-workspace-layout-toggle"
+        if not script.is_file():
+            self.skipTest("Omarchy is not installed")
+        text = script.read_text()
+
+        def cycle(target):
+            block = re.search(r'\[\[ \$TARGET == "%s" \]\]; then\n\s*case "\$CURRENT_MODE" in\n(.*?)\n\s*esac' % target, text, re.S)
+            self.assertIsNotNone(block, target)
+            return dict(re.findall(r"(\w+)\) NEW_MODE=(\w+) ;;", block[1]))
+        forward, backward = cycle("next"), cycle("back")
+        for mode in ws.MODES:
+            step = lambda table: table.get(mode, "dwindle")  # the script's `*)` arm
+            self.assertEqual(step(forward), ws.MODES[(ws.MODES.index(mode) + 1) % 3], mode)
+            self.assertEqual(step(backward), ws.MODES[(ws.MODES.index(mode) - 1) % 3], mode)
 
 
 class Blocks(unittest.TestCase):
@@ -451,15 +497,22 @@ class DryRun(unittest.TestCase):
     def test_set_layout_is_one_toggle_step(self):
         focus = ["hyprctl", "dispatch", 'o.workspaces.focus(1, "HDMI-A-1")']
         self.check({"op": "setLayout", "id": 11, "mode": "scrolling"}, [])  # already scrolling: no-op
-        self.check({"op": "setLayout", "id": 11, "mode": "floating"}, [focus, guard(11), ["omarchy-hyprland-workspace-layout-toggle"]])
-        self.check({"op": "setLayout", "id": 11, "mode": "dwindle"}, [focus, guard(11), ["omarchy-hyprland-workspace-layout-toggle", "back"]])
+        # Omarchy 4.6 cycles next as dwindle -> floating -> scrolling -> dwindle (back is the reverse).
+        self.check({"op": "setLayout", "id": 11, "mode": "floating"}, [focus, guard(11), ["omarchy-hyprland-workspace-layout-toggle", "back"]])
+        self.check({"op": "setLayout", "id": 11, "mode": "dwindle"}, [focus, guard(11), ["omarchy-hyprland-workspace-layout-toggle"]])
         # Workspace 2 is only previewed (1 is live on eDP-1) and HDMI-A-1 has focus: afterwards eDP-1 goes back
         # to 1 and focus returns to HDMI-A-1's window, only while eDP-1 still shows 2.
         self.check({"op": "setLayout", "id": 2, "mode": "dwindle"},
-                   [["hyprctl", "dispatch", 'o.workspaces.focus(2, "eDP-1")'], guard(2), ["omarchy-hyprland-workspace-layout-toggle"],
+                   [["hyprctl", "dispatch", 'o.workspaces.focus(2, "eDP-1")'], guard(2), ["omarchy-hyprland-workspace-layout-toggle", "back"],
                     restore_view(2, 1)])
         # Cross-monitor, already live: eDP-1 keeps 1, focus goes back to HDMI-A-1's window.
         self.check({"op": "setLayout", "id": 1, "mode": "floating"},
+                   [["hyprctl", "dispatch", 'o.workspaces.focus(1, "eDP-1")'], guard(1), ["omarchy-hyprland-workspace-layout-toggle"],
+                    restore_view(1, None)])
+        self.check({"op": "setLayout", "id": 2, "mode": "scrolling"},
+                   [["hyprctl", "dispatch", 'o.workspaces.focus(2, "eDP-1")'], guard(2), ["omarchy-hyprland-workspace-layout-toggle"],
+                    restore_view(2, 1)])
+        self.check({"op": "setLayout", "id": 1, "mode": "scrolling"},
                    [["hyprctl", "dispatch", 'o.workspaces.focus(1, "eDP-1")'], guard(1), ["omarchy-hyprland-workspace-layout-toggle", "back"],
                     restore_view(1, None)])
         # Nothing focused in the snapshot: the monitor focus comes back instead.
