@@ -2,7 +2,7 @@
 """Hyprland workspace snapshots and validated window/workspace actions for Dicey Home.
 
 Read side: Hyprland 0.56 `.socket.sock` JSON queries plus Omarchy's per-monitor
-workspace blocks (`monitor-workspaces`) and per-workspace modes
+workspace blocks (`monitors/workspaces`, `monitor-workspaces` before Omarchy 4.6) and per-workspace modes
 (`workspace-layouts/<id>.lua`, `default.lua`). Write side: `hyprctl dispatch` /
 `hyprctl eval` with fixed Lua templates. Untrusted request values never reach
 Lua unless they match a strict pattern and the latest snapshot.
@@ -32,7 +32,7 @@ import time
 
 VERSION = 1
 SLOTS = 10
-MODES = ("dwindle", "scrolling", "floating")
+MODES = ("dwindle", "floating", "scrolling")  # Omarchy 4.6 toggle order: `next` steps forward, `back` reverse
 IGNORED_EVENTS = frozenset({"openlayer", "closelayer", "activelayout", "screencast", "screencastv2", "bell", "submap"})
 DEBOUNCE = 0.04
 MAX_WAIT = 0.16
@@ -176,7 +176,9 @@ def gather(path=None, cancel=None):
                          ("version", "j/version")):
         raw[key] = request(command, path, cancel=cancel)
     state = state_dir()
-    raw["monitorWorkspaces"] = read_text(state / "monitor-workspaces")
+    raw["monitorWorkspaces"] = read_text(state / "monitors" / "workspaces")
+    if raw["monitorWorkspaces"] is None:  # Omarchy < 4.6
+        raw["monitorWorkspaces"] = read_text(state / "monitor-workspaces")
     layouts = {}
     for workspace in raw["workspaces"] if isinstance(raw["workspaces"], list) else []:
         identifier = workspace.get("id") if isinstance(workspace, dict) else None
@@ -239,7 +241,7 @@ def logical_size(width, height, scale, transform):
 
 
 def parse_blocks(text):
-    """monitor-workspaces lines: block<TAB>connector<TAB>identity -> ({connector: block}, {identity: block})."""
+    """monitors/workspaces lines: block<TAB>connector<TAB>identity -> ({connector: block}, {identity: block})."""
     by_connector, by_identity = {}, {}
     for line in (text or "").splitlines():
         match = re.fullmatch(r"(\d{1,4})\t([^\t]*)\t(.+)", line)

@@ -239,8 +239,12 @@ function transform(source, searchUrl, helperUrl) {
   if (!cardWidth || cardWidth.length !== 1) throw new Error("Unsupported Omarchy menu anchor: cardWidth")
   replace(cardWidth[0],
     '  property int cardWidth: root.diceyFullscreenActive ? panel.width : Math.min(root.dmenuActive ? Style.space(root.dmenuWidth) : Style.space(720), panel.width - Math.max(Style.gapsOut * 2, Style.space(32)))')
-  replace('  property int visibleRowsHeight: root.dmenuActive ? dmenuRowListHeight(layoutSerial, displayModel.count, filterText) : rowListHeight(layoutSerial, displayModel.count, filterText, searchDivider)',
-    '  property int visibleRowsHeight: root.diceyFullscreenActive ? Math.max(0, panel.height - card.contentTopInset - card.contentBottomInset - root.headerHeight - root.contentSpacing * 2 - root.diceyFooterHeight) : root.dmenuActive ? dmenuRowListHeight(layoutSerial, displayModel.count, filterText) : rowListHeight(layoutSerial, displayModel.count, filterText, searchDivider)')
+  // Omarchy 4.6 dropped displayModel.count from the row-height calls; wrap
+  // whichever expression the installed menu uses.
+  var rowsHeight = source.match(/^  property int visibleRowsHeight: root\.dmenuActive \? dmenuRowListHeight\(layoutSerial, (?:displayModel\.count, )?filterText\) : rowListHeight\(layoutSerial, (?:displayModel\.count, )?filterText, searchDivider\)$/gm)
+  if (!rowsHeight || rowsHeight.length !== 1) throw new Error("Unsupported Omarchy menu anchor: visibleRowsHeight")
+  replace(rowsHeight[0],
+    '  property int visibleRowsHeight: root.diceyFullscreenActive ? Math.max(0, panel.height - card.contentTopInset - card.contentBottomInset - root.headerHeight - root.contentSpacing * 2 - root.diceyFooterHeight) : ' + rowsHeight[0].slice('  property int visibleRowsHeight: '.length))
   replace('  property int cardHeight: root.dmenuActive', '  property int cardHeight: root.diceyFullscreenActive ? panel.height : root.dmenuActive')
   // Keep the stock Overlay/Ignore layer: Dicey Home covers bar exclusion
   // zones as well as the workspace, without changing the bar configuration.
@@ -285,8 +289,15 @@ function transform(source, searchUrl, helperUrl) {
     'return Math.min(available, Math.round(panel.height * 0.7), root.dmenuActive ? panel.height : Style.space(430))')
   replace('if (row.section === "drilldown" && previousSection !== "drilldown") total += root.dividerHeight',
     'if (row.section && row.section !== previousSection) total += root.dividerHeight')
-  replace('    for (var k = 0; k < rows.length; k++) displayModel.append(rows[k])',
-    '    rows = root.diceyAppendSearch(rows, query)\n    for (var k = 0; k < rows.length; k++) displayModel.append(rows[k])\n    root.diceyQueueControlRows(rows, query)')
+  // 4.6 appends rows in one batch and measures root.displayRows afterwards, so
+  // search rows join the list first. rebuildDmenuDisplay() shares the first two
+  // lines of that block, hence the anchor runs through rebuildDisplay's tail.
+  var batchedAppend = '    root.displayRows = rows\n    if (rows.length > 0) displayModel.append(rows)\n    layoutSerial += 1\n\n    root.settleCursor()'
+  if (source.indexOf(batchedAppend) >= 0)
+    replace(batchedAppend, '    rows = root.diceyAppendSearch(rows, query)\n    root.displayRows = rows\n    if (rows.length > 0) displayModel.append(rows)\n    root.diceyQueueControlRows(rows, query)\n    layoutSerial += 1\n\n    root.settleCursor()')
+  else
+    replace('    for (var k = 0; k < rows.length; k++) displayModel.append(rows[k])',
+      '    rows = root.diceyAppendSearch(rows, query)\n    for (var k = 0; k < rows.length; k++) displayModel.append(rows[k])\n    root.diceyQueueControlRows(rows, query)')
   replace('            model: displayModel\n            clip: true',
     '            model: root.diceyFullscreenActive ? null : displayModel\n            clip: true')
   replace('  function revealCursor() {', '  function revealCursor() {\n    if (root.diceyFullscreenActive) return')
@@ -300,7 +311,25 @@ function transform(source, searchUrl, helperUrl) {
       if (DiceySearch.safeUrl(row.action)) Quickshell.execDetached(["omarchy", "launch", "browser", row.action])
       root.cancel()
     } else if (row.kind === "menu" || row.kind === "link") {`)
-  replace(nativeInput ? `          FilterInput {
+  // Omarchy 4.6 puts a back button before the filter. Dicey's search box owns
+  // that row, so the button moves inside it and replaces the search glyph.
+  var backButtonBefore = `          PanelActionButton {
+            id: backButton
+            visible: root.activeMenu !== "root"
+            enabled: !root.deleteConfirmOpen
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: Commons.I18n.rightToLeft ? "→" : "←"
+            tooltipText: Commons.I18n.t("common.back")
+            foreground: Util.alpha(root.foreground, 0.55)
+            hoverColor: root.selectedText
+            fontFamily: root.fontFamily
+            fontSize: Style.font.heading
+            onClicked: root.goBack()
+          }
+
+`
+  var nativeHeader = `          FilterInput {
             id: filterInput
             anchors.left: parent.left
             anchors.right: parent.right
@@ -325,7 +354,10 @@ function transform(source, searchUrl, helperUrl) {
             font.family: root.fontFamily
             font.pixelSize: Style.font.heading
             elide: Text.ElideRight
-          }` : `          Text {
+          }`
+  var backFilter = nativeHeader.replace('            anchors.left: parent.left\n', '            anchors.left: backButton.visible ? backButton.right : parent.left\n            anchors.leftMargin: backButton.visible ? Style.spacing.sm : 0\n')
+  var hasBackButton = nativeInput && source.indexOf(backButtonBefore + backFilter) >= 0
+  var headerBefore = nativeInput ? (hasBackButton ? backButtonBefore + backFilter : nativeHeader) : `          Text {
             textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.right: parent.right
@@ -336,7 +368,25 @@ function transform(source, searchUrl, helperUrl) {
             font.family: root.fontFamily
             font.pixelSize: Style.font.heading
             elide: Text.ElideRight
-          }`, `          Text {
+          }`
+  var backButtonAfter = hasBackButton ? `
+            PanelActionButton {
+              id: backButton
+              visible: !root.dmenuActive && root.activeMenu !== "root"
+              enabled: !root.deleteConfirmOpen
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(10)
+              anchors.verticalCenter: parent.verticalCenter
+              iconText: Commons.I18n.rightToLeft ? "→" : "←"
+              tooltipText: Commons.I18n.t("common.back")
+              foreground: Util.alpha(root.foreground, 0.55)
+              hoverColor: root.selectedText
+              fontFamily: root.fontFamily
+              fontSize: Style.font.heading
+              onClicked: root.goBack()
+            }` : ""
+  var filterLeft = hasBackButton ? "(backButton.visible ? backButton.right : diceySearchIcon.right)" : "diceySearchIcon.right"
+  replace(headerBefore, `          Text {
             visible: !root.dmenuActive
             anchors.left: parent.left
             anchors.verticalCenter: diceyProfile.verticalCenter
@@ -370,7 +420,7 @@ function transform(source, searchUrl, helperUrl) {
             Text {
               id: diceySearchIcon
               textFormat: Text.PlainText
-              visible: !root.dmenuActive
+              visible: ${hasBackButton ? "!root.dmenuActive && !backButton.visible" : "!root.dmenuActive"}
               anchors.left: parent.left
               anchors.leftMargin: Style.space(18)
               anchors.verticalCenter: parent.verticalCenter
@@ -378,13 +428,13 @@ function transform(source, searchUrl, helperUrl) {
               font.family: root.fontFamily
               font.pixelSize: Style.font.displayLarge
               color: Commons.Color.accent
-            }
+            }${backButtonAfter}
             ${nativeInput ? "FilterInput" : "Text"} {
               ${nativeInput ? `id: filterInput
               keyHandler: keyCatcher
               readOnly: root.deleteConfirmOpen
               onTextChanged: if (text !== root.filterText) root.setFilter(text)` : "textFormat: Text.PlainText"}
-              anchors.left: root.dmenuActive ? parent.left : diceySearchIcon.right
+              anchors.left: root.dmenuActive ? parent.left : ${filterLeft}
               anchors.leftMargin: root.dmenuActive ? 0 : Style.space(14)
               anchors.right: parent.right
               anchors.rightMargin: root.dmenuActive ? 0 : Style.space(18)
@@ -430,8 +480,10 @@ function transform(source, searchUrl, helperUrl) {
     '                visible: row.hasCursor && !root.dmenuActive\n                width: Style.space(3)')
   replace('                color: root.selectedBackground\n                anchors.left: parent.left',
     '                color: Commons.Color.accent\n                anchors.left: parent.left')
-  replace('                  color: root.foreground\n                  opacity: 0.52',
-    '                  color: row.hasCursor ? root.selectedText : root.foreground\n                  opacity: 0.65')
+  // 4.6 keeps snapshot rows' detail more prominent; so does the makeover.
+  var snapshotDetail = source.indexOf('                  opacity: root.isSnapshotRow(row.itemId) ? 0.85 : 0.52') >= 0
+  replace('                  color: root.foreground\n                  opacity: ' + (snapshotDetail ? 'root.isSnapshotRow(row.itemId) ? 0.85 : 0.52' : '0.52'),
+    '                  color: row.hasCursor ? root.selectedText : root.foreground\n                  opacity: ' + (snapshotDetail ? 'root.isSnapshotRow(row.itemId) ? 0.85 : 0.65' : '0.65'))
   replace('                width: Style.space(14)\n                anchors.right: parent.right',
     '                width: Style.space(26)\n                anchors.right: parent.right')
   var menuArrow = source.indexOf('(Commons.I18n.rightToLeft ? "‹" : "›")') >= 0 ? '(Commons.I18n.rightToLeft ? "‹" : "›")' : '"›"'
