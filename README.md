@@ -28,8 +28,8 @@ Dicey checkout, installer, or synchronization service is required.
 | **Home.** With an empty search, **COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Media and notifications (grouped by app, here with Signal open) sit on the left, **WORKSPACES** below the commands, **HARDWARE** on the right. | **Glass.** Glass: On blurs the wallpaper behind translucent cards; Solid (left) keeps matte surfaces. The choice is saved. |
 | ![INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) | ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) |
 | **Submenus.** Install, Style, Capture, System and every other submenu open inside COMMANDS. Backspace or Esc goes back one level and returns the cursor to where you were. | **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in COMMANDS instead of a separate card. Esc returns to the menu it came from. |
-| ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) | ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) |
-| **Search.** Typing turns COMMANDS into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. | **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. |
+| ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) | ![All apps as scrollable icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) |
+| **Search.** Typing turns COMMANDS into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. | **All apps.** The Apps tile shows every application as a scrollable grid (mouse wheel, scrollbar, or PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. |
 
 Screenshots are rendered offscreen from this repository's QML with sample data:
 the notifications, user name, app list and process list are placeholders, and
@@ -58,8 +58,8 @@ live from the capture machine.
   and shell restarts.
 - **Commands in Home.** **COMMANDS** is Omarchy's own menu as tiles. Every
   submenu opens in place, with a breadcrumb such as `INSTALL › STYLE`.
-  Backspace/Esc go back one level, and PgUp/PgDn page through longer menus and
-  All apps. Questions an action asks next (Remove › Theme, Setup › Plugins,
+  Backspace/Esc go back one level, and longer menus and All apps scroll with
+  the wheel, scrollbar, arrow keys, or PgUp/PgDn. Questions an action asks next (Remove › Theme, Setup › Plugins,
   Update › Timezone and the like) open in Home, as does the uninstall
   confirmation. Pickers opened from keybindings or scripts keep the compact
   card. Ctrl+Shift+F switches layouts without leaving the current menu.
