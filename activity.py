@@ -323,7 +323,7 @@ def command_key(arguments, comm):
 
 class ProcessSampler:
     """Per-process RSS and CPU share between consecutive snapshots, read from /proc."""
-    LIMIT = 25
+    LIMIT = 60
 
     def __init__(self, proc=Path("/proc"), desktop=None):
         self.proc = proc
@@ -482,7 +482,7 @@ class Sampler:
         self.cpu = {}
         self.net = {}
         self.at = None
-        self.tools = {name: bool(shutil.which(name)) for name in ("btop", "ncdu")}
+        self.tools = {name: bool(shutil.which(name)) for name in ("btop", "ncdu", "disktree")}
         cpuinfo = read("/proc/cpuinfo")
         self.cpu_model, self.cpu_cores = cpu_model(cpuinfo), cpu_cores(cpuinfo)
         self.gpu = GpuProbe()

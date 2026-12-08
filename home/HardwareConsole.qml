@@ -43,6 +43,7 @@ Rectangle {
   readonly property var axis: Model.scopeAxis(telemetry ? telemetry.historyLength : 60, telemetry ? telemetry.pollInterval : 1.2)
   // Keyboard focus on the process list (Home swaps its footer hint).
   readonly property bool processFocused: processList.activeFocus
+  function processGeometry() { return {count: processList.count, height: processList.height, contentHeight: processList.contentHeight} }
   readonly property bool btopReady: !!(metrics.tools && metrics.tools.btop)
   function openBtop() { if (!btopReady || !pane) return false; pane.runAction("activity"); return true }
 
@@ -153,7 +154,6 @@ Rectangle {
         spacing: Style.space(2)
         RowLayout {
           spacing: Style.space(6)
-          Text { textFormat: Text.PlainText; text: "03 /"; color: hw.pane ? hw.pane.muted : hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.DemiBold; font.letterSpacing: Style.space(0.8) }
           Text { textFormat: Text.PlainText; text: "HARDWARE"; color: hw.fg; font.family: Style.font.menuFamily; font.pixelSize: Style.font.caption; font.weight: Font.Bold; font.letterSpacing: Style.space(1.2) }
           Rectangle {
             visible: !!(hw.gpu.name || hw.gpu.driver)
@@ -697,14 +697,29 @@ Rectangle {
           clip: true
           spacing: Style.space(2)
           boundsBehavior: Flickable.StopAtBounds
-          model: hw.rows
+          model: []
           activeFocusOnTab: true
           keyNavigationEnabled: true
-          // Rows are re-sorted every sample; keep the keyboard cursor on the
-          // same slot instead of snapping back to the top on each refresh.
+          // Rows are re-sorted every sample; keep both the keyboard cursor and
+          // the wheel/scrollbar scroll offset instead of snapping back to top.
           property int keptIndex: 0
-          onModelChanged: Qt.callLater(processList.restoreIndex)
-          function restoreIndex() { if (count > 0) currentIndex = Math.min(keptIndex, count - 1) }
+          property real keptContentY: 0
+          function syncRows() {
+            if (count > 0) {
+              if (currentIndex >= 0) keptIndex = currentIndex
+              keptContentY = contentY
+            }
+            model = hw.rows
+            Qt.callLater(processList.restoreScroll)
+          }
+          function restoreScroll() {
+            if (count <= 0) return
+            currentIndex = Math.min(keptIndex, count - 1)
+            var maxY = Math.max(0, contentHeight - height)
+            contentY = originY + Math.max(0, Math.min(keptContentY - originY, maxY))
+          }
+          Connections { target: hw; function onRowsChanged() { processList.syncRows() } }
+          Component.onCompleted: syncRows()
           function page(direction) {
             var rows = Math.max(1, Math.floor(height / (Style.space(30) + spacing)) - 1)
             currentIndex = Math.max(0, Math.min(count - 1, currentIndex + direction * rows))

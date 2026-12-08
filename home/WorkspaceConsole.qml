@@ -7,7 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import "WorkspaceModel.js" as WM
 
-// 04 / WORKSPACES: a live map of every monitor (lanes with real window
+// WORKSPACES: a live map of every monitor (lanes with real window
 // geometry and workspace tabs) above an inspector (windows of the selected
 // workspace, or all) and a specials panel (scratchpads, minimized, send-to).
 // Everything runs through WorkspaceService -> workspaces.py, which validates
@@ -940,14 +940,6 @@ Rectangle {
         spacing: Style.space(3)
         RowLayout {
           spacing: Style.space(7)
-          Label {
-            textFormat: Text.PlainText
-            text: "04 /"
-            color: deck.pane.dim
-            font.pixelSize: Style.font.caption
-            font.weight: Font.DemiBold
-            font.letterSpacing: Style.space(1.2)
-          }
           Label {
             textFormat: Text.PlainText
             text: "WORKSPACES"

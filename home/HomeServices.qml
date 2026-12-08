@@ -65,11 +65,14 @@ Item {
   readonly property var players: Mpris.players ? Mpris.players.values : []
   readonly property var player: {
     var fallback = null
+    var rank = -1
     for (var i = 0; i < players.length; i++) {
       var current = players[i]
       if (!current) continue
-      if (selectedPlayer && current.dbusName === selectedPlayer) return current
-      if (!fallback || (!fallback.isPlaying && current.isPlaying)) fallback = current
+      // Playing beats Paused beats Stopped, so a stopped player never hides an active one.
+      var score = current.isPlaying ? 2 : (current.playbackState !== MprisPlaybackState.Stopped ? 1 : 0)
+      if (score > 0 && selectedPlayer && current.dbusName === selectedPlayer) return current
+      if (score > rank) { fallback = current; rank = score }
     }
     return fallback
   }
