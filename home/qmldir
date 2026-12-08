@@ -7,6 +7,7 @@ HomeScrollBar HomeScrollBar.qml
 HomeServices HomeServices.qml
 HomeSlider HomeSlider.qml
 HomeTile HomeTile.qml
+HomeWheelScroll HomeWheelScroll.qml
 MediaCard MediaCard.qml
 NotificationCenter NotificationCenter.qml
 WorkspaceConsole WorkspaceConsole.qml
