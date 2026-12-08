@@ -32,7 +32,7 @@ and opens **ALL APPS** instead of the stock dock). Every submenu renders in
 place with a breadcrumb (`INSTALL › STYLE`); Backspace with an empty search
 or Esc goes back one level, and the cursor returns to the submenu you left. Search inside a submenu is scoped to it (the
 stock descendant search); web results and the calculator stay at the top level.
-Menus longer than the grid page with PgUp/PgDn or by moving past the last row.
+Menus longer than the grid scroll with the wheel, scrollbar, arrow keys, or PgUp/PgDn.
 When an action run from Home asks a follow-up dmenu question within five
 seconds (Remove › Theme, Setup › Plugins, Update › Timezone, …) Launcher marks
 the request as hosted and 02 shows its options in three columns, with

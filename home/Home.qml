@@ -12,8 +12,8 @@ import ".." as Plugin
 
 // Single-screen Home: a slim top bar, unified search, and a three-column
 // bento (media + notifications · apps + workspaces · hardware) locked to the
-// viewport. Nothing outside the notification feed, the workspace inspector and
-// the process list ever scrolls.
+// viewport. Nothing outside the command grid, the notification feed, the
+// workspace inspector and the process list ever scrolls.
 FocusScope {
   id: home
   readonly property var paneOwner: home
@@ -32,7 +32,6 @@ FocusScope {
   readonly property bool picker: !!menu && menu.dmenuActive
   readonly property bool resting: !picker && route === "root" && query.trim().length === 0
   readonly property bool resultsMode: !resting
-  property int page: 0
   // Keyboard focus to restore once the next route's rows are published:
   // "first", "last" or a row id (Backspace lands on the submenu you left).
   property string pendingFocus: ""
@@ -59,7 +58,18 @@ FocusScope {
   }
   readonly property int pickerRowHeight: Style.space(30)
   readonly property int pageSize: picker ? 3 * Math.max(1, Math.floor(appGrid.height / pickerRowHeight)) : appCap
-  readonly property var gridState: Model.gridPage(results, pageSize, page)
+  readonly property var gridItems: results.filter(function(row) { return row && row.kind !== "calculator" })
+  readonly property int gridColumns: picker ? 3 : appGrid.columns
+  readonly property real gridRowHeight: picker ? pickerRowHeight : appGrid.cellHeight
+  readonly property var activeGrid: picker ? pickerGrid : tileGrid
+  readonly property bool gridScrollable: activeGrid ? activeGrid.contentHeight > activeGrid.height + 1 : gridItems.length > pageSize
+  readonly property int gridVisibleOffset: activeGrid && gridRowHeight > 0 && gridItems.length > 0
+    ? Math.min(gridItems.length - 1, Math.max(0, Math.floor((activeGrid.contentY - activeGrid.originY + gridRowHeight * 0.5) / gridRowHeight)) * gridColumns)
+    : 0
+  readonly property int gridVisibleEnd: activeGrid && activeGrid.contentHeight > activeGrid.height && activeGrid.contentY - activeGrid.originY >= activeGrid.contentHeight - activeGrid.height - 1
+    ? gridItems.length : Math.min(gridItems.length, gridVisibleOffset + pageSize)
+  readonly property int gridPages: Math.max(1, Math.ceil(gridItems.length / Math.max(1, pageSize)))
+  readonly property int gridPageIndex: Math.min(gridPages - 1, Math.floor(gridVisibleOffset / Math.max(1, pageSize)))
   readonly property bool glassMode: controller ? controller.glassMode : true
   readonly property string wallpaperPath: services.wallpaperPath
   readonly property bool wallpaperReady: wallpaper.item ? wallpaper.item.ready : false
@@ -111,10 +121,14 @@ FocusScope {
     if (active) { syncFilter(); portrait.refresh(); Qt.callLater(focusSearch); if (menu && menu.appLibrary) menu.appLibrary.refreshIcons() }
     else { if (applyFilter) applyFilter.stop(); editing = false; notifications.reset(); themePopup.close(); hardware.closeSettings() }
   }
+  function resetGridScroll() {
+    tileGrid.contentY = tileGrid.originY
+    pickerGrid.contentY = pickerGrid.originY
+  }
   onMenuChanged: Qt.callLater(syncFilter)
-  onRouteChanged: page = 0
-  onPickerChanged: page = 0
-  onQueryChanged: page = 0
+  onRouteChanged: resetGridScroll()
+  onPickerChanged: resetGridScroll()
+  onQueryChanged: resetGridScroll()
   onResultsChanged: if (pendingFocus) Qt.callLater(applyPendingFocus)
   function syncFilter() {
     if (!menu) return
@@ -163,33 +177,49 @@ FocusScope {
     pendingFocus = target
     pendingFocusAfter = menu ? menu.diceyControlPublishCount : -1
   }
+  function focusGridIndex(idx) {
+    var grid = activeGrid
+    if (!grid || grid.count <= 0) return false
+    var clamped = Math.max(0, Math.min(grid.count - 1, idx))
+    grid.currentIndex = clamped
+    grid.positionViewAtIndex(clamped, GridView.Contain)
+    if (grid.currentItem) grid.currentItem.forceActiveFocus()
+    else Qt.callLater(function() { if (grid.currentItem) grid.currentItem.forceActiveFocus() })
+    return true
+  }
+  function firstEnabledGridIndex() {
+    for (var i = 0; i < gridItems.length; i++) if (!gridItems[i].disabled) return i
+    return -1
+  }
   function applyPendingFocus() {
     if (!pendingFocus || !active || !menu || menu.diceyControlPublishCount <= pendingFocusAfter) return
-    // The submenu you left may sit on a later page of its parent.
-    if (pendingFocus !== "first" && pendingFocus !== "last") {
-      var rows = results.filter(function(row) { return row && row.kind !== "calculator" })
-      for (var j = 0; j < rows.length; j++) if (rows[j].itemId === pendingFocus) {
-        var target0 = Math.floor(j / pageSize)
-        if (target0 !== gridState.page) { page = target0; Qt.callLater(applyPendingFocus); return }
-        break
-      }
+    var targetIndex = -1
+    if (pendingFocus === "first") targetIndex = firstEnabledGridIndex()
+    else if (pendingFocus === "last") {
+      for (var k = gridItems.length - 1; k >= 0; k--) if (!gridItems[k].disabled) { targetIndex = k; break }
+    } else {
+      for (var j = 0; j < gridItems.length; j++) if (gridItems[j].itemId === pendingFocus) { targetIndex = j; break }
     }
-    var values = visibleTiles().filter(function(tile) { return tile.rowIndex >= 0 }), target = null
-    for (var i = 0; i < values.length && pendingFocus !== "first" && pendingFocus !== "last"; i++)
-      if (values[i].resultId === pendingFocus) target = values[i]
-    if (!target && values.length) target = pendingFocus === "last" ? values[values.length - 1] : values[0]
+    if (targetIndex < 0) targetIndex = firstEnabledGridIndex()
     pendingFocus = ""
-    if (target) target.forceActiveFocus()
+    if (targetIndex >= 0) focusGridIndex(targetIndex)
   }
   function turnPage(delta) {
-    var next = Math.max(0, Math.min(gridState.pages - 1, gridState.page + delta))
-    if (next === gridState.page) return false
-    var keyboard = !!(focusedTile && focusedTile.activeFocus && focusedTile.rowIndex >= 0)
-    page = next
-    if (keyboard) Qt.callLater(function() {
-      var values = visibleTiles().filter(function(tile) { return tile.rowIndex >= 0 })
-      if (values.length) (delta > 0 ? values[0] : values[values.length - 1]).forceActiveFocus()
-    })
+    var grid = activeGrid
+    if (!grid || grid.count <= 0) return false
+    var keyboard = !!(focusedTile && focusedTile.activeFocus && focusedTile.gridIndex >= 0)
+    if (keyboard) {
+      var target = Math.max(0, Math.min(grid.count - 1, focusedTile.gridIndex + delta * pageSize))
+      var step = delta > 0 ? 1 : -1
+      while (target >= 0 && target < gridItems.length && gridItems[target].disabled) target += step
+      if (target < 0 || target >= gridItems.length || target === focusedTile.gridIndex) return false
+      return focusGridIndex(target)
+    }
+    var maxY = Math.max(0, grid.contentHeight - grid.height)
+    if (maxY <= 0) return false
+    var nextY = grid.originY + Math.max(0, Math.min(grid.contentY - grid.originY + delta * grid.height, maxY))
+    if (Math.abs(nextY - grid.contentY) < 1) return false
+    grid.contentY = nextY
     return true
   }
   // A hosted question returns nothing to its script, and Home goes back to
@@ -248,6 +278,7 @@ FocusScope {
   }
   function tileFocused(tile) {
     focusedTile = tile
+    if (tile.gridIndex >= 0 && activeGrid) activeGrid.currentIndex = tile.gridIndex
     if (menu && tile.rowIndex >= 0) { menu.selectedIndex = tile.rowIndex; menu.cursorActive = true }
   }
   function visibleTiles() {
@@ -260,8 +291,41 @@ FocusScope {
   }
   function navigate(dx, dy) {
     if (resultsMode) flushFilter()
-    var current = focusedTile && focusedTile.activeFocus ? focusedTile : null, values = visibleTiles()
-    if (!current) { if (values.length) values[0].forceActiveFocus(); return }
+    var current = focusedTile && focusedTile.activeFocus ? focusedTile : null
+    if (!current) {
+      var first = firstEnabledGridIndex()
+      if (first >= 0) focusGridIndex(first)
+      else if (dy > 0) workspaces.enter()
+      return
+    }
+    if (current.gridIndex >= 0) {
+      var total = gridItems.length, cols = Math.max(1, gridColumns), idx = current.gridIndex
+      var row = Math.floor(idx / cols), col = idx % cols, lastRow = Math.floor(Math.max(0, total - 1) / cols)
+      if (dx !== 0) {
+        var step = dx > 0 ? 1 : -1
+        for (var c = col + step; c >= 0 && c < cols; c += step) {
+          var hIdx = row * cols + c
+          if (hIdx < total && !gridItems[hIdx].disabled) { focusGridIndex(hIdx); return }
+        }
+        return
+      }
+      if (dy !== 0) {
+        var rStep = dy > 0 ? 1 : -1
+        for (var r = row + rStep; r >= 0 && r <= lastRow; r += rStep) {
+          var rowStart = r * cols, rowEnd = Math.min(total - 1, rowStart + cols - 1)
+          var preferred = Math.min(rowEnd, rowStart + col)
+          if (!gridItems[preferred].disabled) { focusGridIndex(preferred); return }
+          for (var offset = 1; offset < cols; offset++) {
+            if (preferred - offset >= rowStart && !gridItems[preferred - offset].disabled) { focusGridIndex(preferred - offset); return }
+            if (preferred + offset <= rowEnd && !gridItems[preferred + offset].disabled) { focusGridIndex(preferred + offset); return }
+          }
+        }
+        if (dy < 0) focusSearch()
+        else if (dy > 0) workspaces.enter()
+        return
+      }
+    }
+    var values = visibleTiles()
     var origin = current.mapToItem(home, current.width / 2, current.height / 2)
     var candidates = values.filter(function(tile) { return tile !== current }).map(function(tile) {
       var center = tile.mapToItem(home, tile.width / 2, tile.height / 2)
@@ -269,8 +333,6 @@ FocusScope {
     })
     var next = Model.nearest(origin, candidates, dx, dy)
     if (next) next.tile.forceActiveFocus()
-    else if (current.rowIndex >= 0 && (dy > 0 || dx > 0) && turnPage(1)) {}
-    else if (current.rowIndex >= 0 && (dy < 0 || dx < 0) && gridState.page > 0 && turnPage(-1)) {}
     else if (dy < 0) focusSearch()
     else if (dy > 0) workspaces.enter()
   }
@@ -402,9 +464,12 @@ FocusScope {
       theme: {current: services.currentTheme, count: services.themes.length, pending: services.pendingTheme},
       telemetry: {paused: services.paused, interval: services.pollInterval, history: services.cpuHistory.length, tempUnit: hardware.tempUnit, processList: hardware.processGeometry()},
       route: route, picker: picker, resting: resting, header: headerText(), confirmChoice: confirmChoice,
-      pickerOptions: picker ? gridState.items.map(function(row) { return {id: row.itemId, label: row.label, icon: row.icon} }) : [],
-      tiles: gridState.items.map(function(row) { return {id: row.itemId, kind: row.kind, label: row.label, icon: row.icon} }),
-      apps: {shown: gridState.items.length, total: gridState.total, page: gridState.page, pages: gridState.pages, calculator: calculator ? calculator.label : "",
+      pickerOptions: picker ? gridItems.map(function(row) { return {id: row.itemId, label: row.label, icon: row.icon} }) : [],
+      tiles: gridItems.map(function(row) { return {id: row.itemId, kind: row.kind, label: row.label, icon: row.icon} }),
+      apps: {shown: Math.min(gridItems.length, pageSize), total: gridItems.length, page: gridPageIndex, pages: gridPages,
+        scrollable: gridScrollable, contentY: activeGrid ? Math.round(activeGrid.contentY) : 0,
+        contentHeight: activeGrid ? Math.round(activeGrid.contentHeight) : 0, viewportHeight: activeGrid ? Math.round(activeGrid.height) : 0,
+        calculator: calculator ? calculator.label : "",
         columns: gridShape.columns, rows: gridShape.rows, cap: appCap, counter: matchCounter.text},
       overflowY: overflowY(), overflow: overflowReport()}
   }
@@ -750,7 +815,7 @@ FocusScope {
                 home.menu.activateIndex(0, false)
               }
               else if (home.calculator) home.activateResult(home.calculator.itemId)
-              else if (home.resultsMode && home.gridState.items.length) home.activateItem(home.gridState.items[0])
+              else if (home.resultsMode && home.gridItems.length) home.activateItem(home.gridItems[0])
               event.accepted = true
             }
             else if (event.key === Qt.Key_Backspace && search.text.length === 0 && (home.picker || home.route !== "root")) { home.goBack(); event.accepted = true }
@@ -843,16 +908,18 @@ FocusScope {
               id: matchCounter
               textFormat: Text.PlainText
               color: home.muted
-              readonly property string noun: home.picker ? "options" : home.query.trim() ? (home.gridState.total === 1 ? "match" : "matches")
+              readonly property string noun: home.picker ? "options" : home.query.trim() ? (home.gridItems.length === 1 ? "match" : "matches")
                 : home.resting ? "commands" : home.allApps ? "apps" : "items"
               readonly property var target: home.focusedTile && home.focusedTile.activeFocus && home.focusedTile.rowIndex >= 0 ? home.focusedTile.modelData
-                : home.gridState.items.length ? home.gridState.items[0] : null
+                : home.gridItems.length ? home.gridItems[0] : null
               // Enter acts on the first published row: the calculator answer
               // (copied) whenever one exists, otherwise the first match.
-              text: Model.pageLabel(home.gridState, noun)
+              text: (home.gridScrollable
+                  ? (home.gridVisibleOffset + 1) + "–" + home.gridVisibleEnd + " of " + home.gridItems.length
+                  : home.gridItems.length + " " + noun)
                 + (home.calculator ? " · ↵ copies " + home.calculator.label
                   : home.picker ? " · " + (home.menu.mode === "input" ? "↵ submits" : home.menu.dmenuMultiple ? "↵ toggles" : "↵ chooses") + " · esc back"
-                  : home.query.trim() && home.gridState.total ? " · " + Model.enterHint(home.gridState.items[0])
+                  : home.query.trim() && home.gridItems.length ? " · " + Model.enterHint(home.gridItems[0])
                   : target ? " · " + Model.commandHint(target) : "")
             }
           }
@@ -867,13 +934,22 @@ FocusScope {
             // tall screens get a looser vertical rhythm.
             readonly property real cellHeight: iconSize + Style.space(home.tall ? 52 : 46)
             Layout.preferredHeight: cellHeight * home.gridShape.rows
-            Repeater {
-              model: home.picker ? [] : home.gridState.items
+            GridView {
+              id: tileGrid
+              anchors.fill: parent
+              visible: !home.picker
+              clip: true
+              boundsBehavior: Flickable.StopAtBounds
+              cellWidth: Math.max(1, Math.floor(width / appGrid.columns))
+              cellHeight: appGrid.cellHeight
+              model: home.picker ? [] : home.gridItems
+              ScrollBar.vertical: HomeScrollBar { tone: home.fg }
               delegate: FocusScope {
                 id: app
                 required property var modelData
                 required property int index
                 readonly property string tileId: ""
+                readonly property int gridIndex: index
                 readonly property int rowIndex: modelData.index !== undefined ? modelData.index : -1
                 // Root Apps previews the first app icons; menu rows show their glyph.
                 readonly property bool mosaic: modelData.itemId === "apps" && modelData.kind !== "app"
@@ -887,10 +963,8 @@ FocusScope {
                 readonly property string iconSource: modelData.kind === "app" ? home.resolveIcon(modelData.appIcon) : ""
                 readonly property bool iconReady: appIcon.status === Image.Ready
                 readonly property bool defaultTarget: home.resultsMode && index === 0 && !home.calculator && search.activeFocus
-                x: (index % appGrid.columns) * appGrid.cellWidth
-                y: Math.floor(index / appGrid.columns) * appGrid.cellHeight
-                width: appGrid.cellWidth
-                height: appGrid.cellHeight
+                width: tileGrid.cellWidth
+                height: tileGrid.cellHeight
                 enabled: !modelData.disabled
                 opacity: enabled ? 1 : 0.4
                 activeFocusOnTab: true
@@ -919,7 +993,7 @@ FocusScope {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onClicked: { app.forceActiveFocus(); home.activateItem(app.modelData) }
+                  onClicked: { tileGrid.currentIndex = app.index; app.forceActiveFocus(); home.activateItem(app.modelData) }
                 }
                 Item {
                   id: iconBox
@@ -1047,7 +1121,7 @@ FocusScope {
             Label {
               textFormat: Text.PlainText
               anchors.centerIn: parent
-              visible: home.gridState.items.length === 0
+              visible: home.gridItems.length === 0
               text: home.calculator ? "No app matches · Enter copies " + home.calculator.label
                 : home.picker && home.menu.mode === "input" ? "Type your answer, then press Enter."
                 : home.query.trim() ? "No matches. Try another query." : home.resting ? "Loading commands…" : "Nothing here yet."
@@ -1056,13 +1130,22 @@ FocusScope {
             }
             // A hosted dmenu question: three columns of options, checkmarks
             // for multi-select, and an Apply row when the script needs one.
-            Repeater {
-              model: home.picker ? home.gridState.items : []
+            GridView {
+              id: pickerGrid
+              anchors.fill: parent
+              visible: home.picker
+              clip: true
+              boundsBehavior: Flickable.StopAtBounds
+              cellWidth: Math.max(1, Math.floor(width / 3))
+              cellHeight: home.pickerRowHeight
+              model: home.picker ? home.gridItems : []
+              ScrollBar.vertical: HomeScrollBar { tone: home.fg }
               delegate: FocusScope {
                 id: option
                 required property var modelData
                 required property int index
                 readonly property string tileId: ""
+                readonly property int gridIndex: index
                 readonly property int rowIndex: modelData.index !== undefined ? modelData.index : -1
                 readonly property string resultId: modelData.itemId || ""
                 readonly property string title: modelData.label || ""
@@ -1070,10 +1153,8 @@ FocusScope {
                 readonly property bool iconReady: false
                 readonly property bool apply: modelData.itemId === "dmenu.apply"
                 readonly property bool checked: home.menu && home.menu.dmenuMultiple && modelData.icon === "✓"
-                x: (index % 3) * (appGrid.width / 3)
-                y: Math.floor(index / 3) * home.pickerRowHeight
-                width: appGrid.width / 3
-                height: home.pickerRowHeight
+                width: pickerGrid.cellWidth
+                height: pickerGrid.cellHeight
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: title + (modelData.detail ? ", " + modelData.detail : "")
@@ -1135,7 +1216,7 @@ FocusScope {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onClicked: { option.forceActiveFocus(); home.activateItem(option.modelData) }
+                  onClicked: { pickerGrid.currentIndex = option.index; option.forceActiveFocus(); home.activateItem(option.modelData) }
                 }
               }
             }
@@ -1205,8 +1286,8 @@ FocusScope {
           : notifications.activeFocus ? "↑↓ select  ·  ←→ close/open group  ·  ↵ open app  ·  Del remove  ·  ⇧Del group  ·  Tab controls  ·  esc close"
           : hardware.processFocused ? "↑↓ / PgUp·PgDn processes  ·  ↵ btop  ·  / search  ·  esc close"
           : home.picker ? "↑↓←→ options  ·  ↵ " + (home.menu.dmenuMultiple ? "toggle" : "choose") + "  ·  ⌫ / esc back"
-            + (home.gridState.pages > 1 ? "  ·  PgUp/PgDn page" : "")
-          : home.route !== "root" ? "↑↓←→ move  ·  ↵ open  ·  ⌫ back" + (home.gridState.pages > 1 ? "  ·  PgUp/PgDn page" : "")
+            + (home.gridScrollable ? "  ·  scroll / PgUp·PgDn" : "")
+          : home.route !== "root" ? "↑↓←→ move  ·  ↵ open  ·  ⌫ back" + (home.gridScrollable ? "  ·  scroll / PgUp·PgDn" : "")
             + "  ·  Tab workspaces  ·  esc back"
           : "↑↓←→ commands  ·  ↵ open  ·  / search  ·  Tab workspaces  ·  Alt+1–0 preview  ·  esc close"
       }
