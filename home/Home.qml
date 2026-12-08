@@ -40,7 +40,7 @@ FocusScope {
   property int confirmChoice: 1
   readonly property var results: menu ? menu.diceyControlSnapshot : []
   readonly property var metrics: services.metrics
-  // Connector of the monitor Home is shown on ("this screen" in 04 / WORKSPACES).
+  // Connector of the monitor Home is shown on ("this screen" in WORKSPACES).
   readonly property string screenName: Screen.name
   // Tall desktops (≥ 950 logical px) get roomier tiles and controls.
   readonly property bool tall: height >= Style.space(950)
@@ -134,7 +134,7 @@ FocusScope {
   function activateItem(item) {
     if (!item || !menu || item.disabled) return false
     var keyboard = !!(focusedTile && focusedTile.activeFocus)
-    // Stock Apps summons the dock; in Home it opens 02 / ALL APPS.
+    // Stock Apps summons the dock; in Home it opens ALL APPS.
     if (item.itemId === "apps" && item.kind !== "app" && !picker) {
       flushFilter()
       menu.setActiveMenu("apps", true)
@@ -207,15 +207,15 @@ FocusScope {
     return menu.goBack()
   }
   function headerText() {
-    if (!menu) return "02 / COMMANDS"
+    if (!menu) return "COMMANDS"
     var matches = query.trim() ? " › MATCHES" : ""
     if (picker) {
       var origin = controller && controller.handoffRoute ? controller.handoffRoute : "root"
-      return "02 / " + (origin !== "root" ? menu.pathFor(origin).toUpperCase() + " › " : "") + String(menu.dmenuPrompt).toUpperCase()
+      return (origin !== "root" ? menu.pathFor(origin).toUpperCase() + " › " : "") + String(menu.dmenuPrompt).toUpperCase()
     }
-    if (route === "root") return matches ? "02 / MATCHES" : "02 / COMMANDS"
-    if (route === "apps") return "02 / ALL APPS" + matches
-    return "02 / " + menu.pathFor(route).toUpperCase() + matches
+    if (route === "root") return matches ? "MATCHES" : "COMMANDS"
+    if (route === "apps") return "ALL APPS" + matches
+    return menu.pathFor(route).toUpperCase() + matches
   }
   function clearQuery() { applyFilter.stop(); search.text = ""; if (menu) menu.setFilter("") }
   function resultDelegateCount() {
@@ -337,7 +337,7 @@ FocusScope {
       return notifications.action(name)
     }
     if (action === "activity") return launch(["omarchy", "launch", "tui", "btop"])
-    if (action === "storage") return metrics.tools && metrics.tools.ncdu ? launch(["omarchy", "launch", "tui", "ncdu", Quickshell.env("HOME")]) : launch(["uwsm-app", "--", "xdg-open", Quickshell.env("HOME")])
+    if (action === "storage") return metrics.tools && metrics.tools.disktree ? launch(["uwsm-app", "--", "disktree", Quickshell.env("HOME")]) : metrics.tools && metrics.tools.ncdu ? launch(["omarchy", "launch", "tui", "ncdu", Quickshell.env("HOME")]) : launch(["uwsm-app", "--", "xdg-open", Quickshell.env("HOME")])
     if (action === "network") { menu.openRoute("setup.network"); return "ok" }
     if (action === "appearance") { menu.openRoute("appearance"); return "ok" }
     if (action === "theme") { themePopup.open(); return "ok" }
@@ -390,7 +390,7 @@ FocusScope {
       notificationView: {focused: notifications.activeFocus, confirmingClear: notifications.confirmingClear, width: notifications.width, height: notifications.height, feed: notifications.inspectFeed()},
       geometry: {width: width, height: height, viewportHeight: board.height, dashboardHeight: board.height, tileUnit: appGrid.cellHeight,
         columns: [leftColumn.width, middleColumn.width, hardware.width]},
-      media: {height: media.height, fixedHeight: media.fixedHeight, playing: media.playing, hasPlayer: media.hasPlayer,
+      media: {visible: media.visible, active: media.active, height: media.height, fixedHeight: media.fixedHeight, playing: media.playing, hasPlayer: media.hasPlayer,
         vinylRunning: media.vinylRunning, sinkName: metrics.audio ? metrics.audio.sinkName || "" : "", sinkShown: media.width >= Style.space(300),
         width: media.width, notificationsY: notificationCard.y},
       workspaces: workspaces.inspect(),
@@ -400,7 +400,7 @@ FocusScope {
           mutedCard: WorkspaceModel.contrast(muted, opaque(cardFill)), fgPanel: WorkspaceModel.contrast(fg, opaque(panelFill))}},
       glassMode: glassMode, wallpaper: {path: wallpaperPath, ready: wallpaperReady, revision: services.wallpaperRevision},
       theme: {current: services.currentTheme, count: services.themes.length, pending: services.pendingTheme},
-      telemetry: {paused: services.paused, interval: services.pollInterval, history: services.cpuHistory.length, tempUnit: hardware.tempUnit},
+      telemetry: {paused: services.paused, interval: services.pollInterval, history: services.cpuHistory.length, tempUnit: hardware.tempUnit, processList: hardware.processGeometry()},
       route: route, picker: picker, resting: resting, header: headerText(), confirmChoice: confirmChoice,
       pickerOptions: picker ? gridState.items.map(function(row) { return {id: row.itemId, label: row.label, icon: row.icon} }) : [],
       tiles: gridState.items.map(function(row) { return {id: row.itemId, kind: row.kind, label: row.label, icon: row.icon} }),
@@ -781,8 +781,8 @@ FocusScope {
       spacing: Style.space(12)
       readonly property real usable: width - spacing * 2
 
-      // Left column: Currently Playing (fixed height in every state) above
-      // the notification card, which takes the rest.
+      // Left column: Currently Playing (fixed height, hidden when nothing is
+      // playing or paused) above the notification card, which takes the rest.
       ColumnLayout {
         id: leftColumn
         Layout.fillHeight: true
@@ -791,6 +791,7 @@ FocusScope {
         spacing: Style.space(10)
         MediaCard {
           id: media
+          visible: active
           Layout.fillWidth: true
           Layout.preferredHeight: fixedHeight
           Layout.minimumHeight: fixedHeight
@@ -1168,7 +1169,7 @@ FocusScope {
           }
         }
 
-        // 04 / WORKSPACES fills everything below the app grid.
+        // WORKSPACES fills everything below the app grid.
         WorkspaceConsole {
           id: workspaces
           objectName: "workspaces"

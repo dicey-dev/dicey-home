@@ -1,6 +1,6 @@
 """Live native check of the single-screen Home: opens the launcher, drives the
 zero-scroll bento (search/calculator, app grid, glass toggle, hardware console,
-04 / WORKSPACES, relocated Currently Playing), uses a silent MPRIS fixture, then
+WORKSPACES, relocated Currently Playing), uses a silent MPRIS fixture, then
 restarts the shell to verify persistence.
 
 Run on an idle desktop. Restores layout, glass, hardware and workspace-label
@@ -90,16 +90,16 @@ try:
 
     # Empty search: 02 shows the root menu options, not apps. Submenus,
     # Backspace and Esc stay inside Home (no switch to the normal card).
-    resting = wait_for(lambda current: current["home"]["header"] == "02 / COMMANDS" and current["home"]["tiles"])
+    resting = wait_for(lambda current: current["home"]["header"] == "COMMANDS" and current["home"]["tiles"])
     labels = [tile["label"] for tile in resting["home"]["tiles"]]
     assert labels == [row["label"] for row in resting["rows"][:len(labels)]] and "Install" in labels and "Apps" in labels, labels
     assert all(tile["kind"] != "app" for tile in resting["home"]["tiles"]), resting["home"]["tiles"]
     command("omarchy-shell", "shell", "summon", "omarchy.menu", json.dumps({"menu": "install"}))
-    nested = wait_for(lambda current: current.get("route") == "install" and current["home"]["header"] == "02 / INSTALL")
+    nested = wait_for(lambda current: current.get("route") == "install" and current["home"]["header"] == "INSTALL")
     assert nested["layout"] == "home" and nested["home"]["tiles"], nested["home"]["header"]
     command("wtype", "-k", "BackSpace")
     wait_for(lambda current: current.get("route") == "root" and current.get("layout") == "home")
-    print("02 / COMMANDS shows the root menu; Install opens and Backspace returns inside Home.")
+    print("COMMANDS shows the root menu; Install opens and Backspace returns inside Home.")
 
     # Focus & Session is gone: no timer state, no stage twins, actions refused.
     assert "focusTimer" not in native and "stages" not in home["geometry"], (native.keys(), home["geometry"])
@@ -111,7 +111,7 @@ try:
     assert contrast["sandStage"] >= 3.0 and contrast["fgCard"] >= 4.5, home["tokens"]
     print(f"Contrast: sand/stage {contrast['sandStage']}:1, fg/card {contrast['fgCard']}:1.")
 
-    # 04 / WORKSPACES renders the live session without truncating any tab.
+    # WORKSPACES renders the live session without truncating any tab.
     ws = wait_for(lambda current: current["home"]["workspaces"].get("ready"))["home"]["workspaces"]
     assert ws["running"] and ws["monitors"] and ws["workspaces"], ws
     assert ws["laneMode"] in ("single", "row", "stack", "focus"), ws
@@ -128,15 +128,18 @@ try:
     assert action("ws:{not json") == "invalid"
     print(f"Workspaces: {len(ws['monitors'])} lane(s) in {ws['laneMode']} mode, {len(ws['tabs'])} tabs, no truncation; labels persist.")
 
-    # Currently Playing: one fixed height in every state (232 tall / 196 compact).
+    # Currently Playing: hidden while idle (notifications fill the column), one fixed height otherwise.
     media = home["media"]
     expected = 232 if native["screenHeight"] >= 950 else 196
-    assert media["height"] == media["fixedHeight"] == expected, media
-    idle_height, notifications_y = media["height"], media["notificationsY"]
+    assert media["fixedHeight"] == expected and media["visible"] is media["active"] and media["height"] >= 0, media
+    initially_active = media["active"]
+    if not initially_active:
+        assert media["notificationsY"] == 0, media
+    idle_notifications_y = media["notificationsY"]
     audio = home["metrics"].get("audio") or {}
     if audio.get("available"):
         assert media["sinkName"] == audio.get("sinkName", "") and len(media["sinkName"]) <= 24, (media, audio)
-    print(f"Currently Playing: {media['height']}px, sink {media['sinkName']!r} (shown: {media['sinkShown']}).")
+    print(f"Currently Playing: visible={media['visible']}, {media['height']}px, sink {media['sinkName']!r} (shown: {media['sinkShown']}).")
 
     # Live hardware console telemetry.
     metrics = home["metrics"]
@@ -147,7 +150,11 @@ try:
     assert "grouped" in metrics["topProcesses"] and "ungroupedByCpu" in metrics["topProcesses"], metrics["topProcesses"].keys()
     live = wait_for(lambda current: current["home"]["telemetry"]["history"] >= 2 and current["home"]["sampling"])
     assert not live["home"]["telemetry"]["paused"], live["home"]["telemetry"]
-    print("Hardware console: CPU trace, load, GPU, memory composition, I/O and top processes are live.")
+    plist = live["home"]["telemetry"]["processList"]
+    assert plist["count"] > 0 and plist["height"] > 0, plist
+    if plist["count"] > 25:
+        assert plist["contentHeight"] > plist["height"], plist
+    print(f"Hardware console: CPU trace, load, GPU, memory composition, I/O and top processes ({plist['count']} rows, {plist['contentHeight']}px/{plist['height']}px) are live.")
 
     # "Overwhelmed?" / Ctrl+Shift+F swaps to the compact launcher and back.
     command("wtype", "-M", "ctrl", "-M", "shift", "-k", "f", "-m", "shift", "-m", "ctrl")
@@ -173,7 +180,7 @@ try:
 
     open_menu("setup")
     routed = wait_for(lambda current: current.get("route") == "setup" and current.get("layout") == "home")
-    assert routed["savedFullscreen"] and routed["home"]["header"] == "02 / SETUP", routed["home"]["header"]
+    assert routed["savedFullscreen"] and routed["home"]["header"] == "SETUP", routed["home"]["header"]
     assert call("toggleHome") == "normal"
     wait_for(lambda current: current.get("route") == "setup" and current.get("layout") == "normal")
     assert call("toggleHome") == "home"
@@ -217,7 +224,10 @@ try:
     assert call("paneAction", "media:playPause") == "ok"
     playing = wait_for(lambda current: (current.get("home", {}).get("player") or {}).get("playing") is True
                        and current["home"]["media"]["vinylRunning"])
-    assert playing["home"]["media"]["height"] == idle_height and playing["home"]["media"]["notificationsY"] == notifications_y, playing["home"]["media"]
+    shown = playing["home"]["media"]
+    assert shown["visible"] is True and shown["height"] == expected and shown["notificationsY"] >= expected, shown
+    if not initially_active:
+        assert shown["notificationsY"] > idle_notifications_y, shown
     # Shuffle and repeat round-trip through MPRIS (the fixture's properties are writable).
     assert call("paneAction", "media:shuffle") == "ok"
     wait_for(lambda current: current["home"]["player"]["shuffle"] is True)
@@ -235,7 +245,11 @@ try:
     assert call("paneAction", "media:playPause") == "ok"
     wait_for(lambda current: (current.get("home", {}).get("player") or {}).get("playing") is False
              and not current["home"]["media"]["vinylRunning"])
-    print("Currently Playing: metadata, playback, track switching, seek, shuffle / repeat round-trip, vinyl spin gating and fixed height verified.")
+    paused = state()["home"]["media"]
+    assert paused["visible"] is True and paused["height"] == expected and paused["notificationsY"] >= expected, paused
+    if not initially_active:
+        assert paused["notificationsY"] > idle_notifications_y, paused
+    print("Currently Playing: metadata, playback, track switching, seek, shuffle / repeat round-trip, vinyl spin gating, fixed height and hide-when-idle verified.")
 
     command("omarchy-shell", "shell", "hide", "omarchy.menu")
     command("omarchy", "restart", "shell")

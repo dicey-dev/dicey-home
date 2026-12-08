@@ -248,6 +248,22 @@ function transform(source, searchUrl, helperUrl) {
   replace('  property int cardHeight: root.dmenuActive', '  property int cardHeight: root.diceyFullscreenActive ? panel.height : root.dmenuActive')
   // Keep the stock Overlay/Ignore layer: Dicey Home covers bar exclusion
   // zones as well as the workspace, without changing the bar configuration.
+  // Yield keyboard focus when cursor or monitor focus moves to another screen:
+  // pulse Exclusive briefly on open/re-entry so Hyprland focuses Home, rest in
+  // OnDemand so clicks/focus switches to another screen take focus, and drop
+  // to None when the pointer or focused monitor is on another screen.
+  replace('    WlrLayershell.namespace: "omarchy-menu"',
+    '    WlrLayershell.namespace: "omarchy-menu"\n' +
+    '    property bool diceyPointerOutside: false\n' +
+    '    property bool diceyFocusGrab: false\n' +
+    '    readonly property bool diceyOtherScreenFocused: !!panel.hasRevealed && !!panel.screen && !!panel.screen.name && !!Hyprland.focusedMonitor && Hyprland.focusedMonitor.name !== panel.screen.name\n' +
+    '    Timer { id: diceyFocusPulse; interval: 60; repeat: false; onTriggered: panel.diceyFocusGrab = false }\n' +
+    '    function diceyGrabFocus() { diceyPointerOutside = false; diceyFocusGrab = true; diceyFocusPulse.restart() }\n' +
+    '    HoverHandler { id: diceyHover; enabled: root.diceyFullscreenActive && panel.shown; onHoveredChanged: { if (!root.diceyFullscreenActive || !panel.shown) return; if (hovered) panel.diceyGrabFocus(); else { diceyFocusPulse.stop(); panel.diceyFocusGrab = false; panel.diceyPointerOutside = true } } }\n' +
+    '    Connections { target: panel; function onShownChanged() { if (panel.shown) panel.diceyGrabFocus(); else { diceyFocusPulse.stop(); panel.diceyFocusGrab = false; panel.diceyPointerOutside = false } } }\n' +
+    '    Connections { target: panel; function onDiceyOtherScreenFocusedChanged() { if (panel.shown && root.diceyFullscreenActive && !root.dmenuActive && !panel.diceyOtherScreenFocused && !panel.diceyPointerOutside) panel.diceyGrabFocus() } }\n' +
+    '    Connections { target: root; function onDiceyFullscreenActiveChanged() { if (root.diceyFullscreenActive && panel.shown) panel.diceyGrabFocus() } }\n' +
+    '    Binding { target: panel; property: "shownKeyboardFocus"; value: (root.diceyFullscreenActive && !root.dmenuActive) ? ((panel.diceyPointerOutside || panel.diceyOtherScreenFocused) ? WlrKeyboardFocus.None : (panel.diceyFocusGrab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)) : WlrKeyboardFocus.Exclusive }')
   replace('    readonly property int effectiveCardTop: cardTop >= 0 ? cardTop : centeredTop',
     '    readonly property int effectiveCardTop: root.diceyFullscreenActive ? 0 : cardTop >= 0 ? cardTop : centeredTop')
   replace('      height: Math.min(root.cardHeight, panel.height - Style.gapsOut - panel.effectiveCardTop)',

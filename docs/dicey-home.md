@@ -26,10 +26,10 @@ space**. The notification card (grouped by app and website) replaces the old dai
 applications remain available through search and **All apps**. **All apps** displays the stock
 application library as tiles.
 
-With an empty search, **02 / COMMANDS** shows the root options of Omarchy's
+With an empty search, **COMMANDS** shows the root options of Omarchy's
 menu as tiles (glyphs from the menu definitions; Apps previews four app icons
-and opens **02 / ALL APPS** instead of the stock dock). Every submenu renders in
-place with a breadcrumb (`02 / INSTALL › STYLE`); Backspace with an empty search
+and opens **ALL APPS** instead of the stock dock). Every submenu renders in
+place with a breadcrumb (`INSTALL › STYLE`); Backspace with an empty search
 or Esc goes back one level, and the cursor returns to the submenu you left. Search inside a submenu is scoped to it (the
 stock descendant search); web results and the calculator stay at the top level.
 Menus longer than the grid page with PgUp/PgDn or by moving past the last row.
@@ -74,12 +74,14 @@ Activity is real Linux CPU/core usage, memory, temperature, network throughput,
 process count, and home-filesystem space. It refreshes roughly every 2.5 seconds
 while the dashboard widgets are visible, and stops while closed or displaying
 search/application results. Activating the activity tile opens real `btop` in
-the default terminal. Storage opens `ncdu` when installed, otherwise the default
+the default terminal. Storage opens `disktree` when installed, then `ncdu`, otherwise the default
 file manager. The tiles render lightweight metrics; they do not embed a PTY.
 
 Currently Playing sits at the top of the left column above Notifications and
 keeps one height (232 px on screens at least 950 px tall, 196 px otherwise)
-whether or not a player is connected, so the feed below never moves. It uses
+while a player is Playing or Paused. With no player, or a Stopped one, the whole
+card (including the output volume row) is hidden and Notifications fills the
+left column. It uses
 native MPRIS metadata/artwork, shuffle, previous, play/pause, next, repeat
 (off → playlist → track), seek and player switching (a popup when more than one
 player exists). Controls honor the selected player's reported capabilities;
@@ -89,7 +91,7 @@ playback runs. Output volume/mute use Omarchy's physical-output resolver and
 `pactl`, including DSP routing; the row names the output (`audio.sinkName`,
 hidden on cards narrower than 300 px).
 
-### 04 / WORKSPACES
+### WORKSPACES
 
 The rest of the centre column, below the app grid, is a live map of Hyprland.
 `home/WorkspaceService.qml` runs `workspaces.py --watch` only while Home is

@@ -248,8 +248,12 @@ class ActivityTests(unittest.TestCase):
             activity.main()
         self.assertEqual(waits.pop(), 1.2)
 
-    def test_process_sampler_publishes_twenty_five_rows_for_tall_screens(self):
-        self.assertEqual(activity.ProcessSampler.LIMIT, 25)
+    def test_process_sampler_publishes_sixty_rows_so_tall_screens_still_scroll(self):
+        self.assertEqual(activity.ProcessSampler.LIMIT, 60)
+
+    def test_sampler_detects_disktree_for_the_storage_tile(self):
+        with patch.object(activity.shutil, "which", side_effect=lambda name: "/usr/bin/" + name if name == "disktree" else None):
+            self.assertEqual(activity.Sampler().tools, {"btop": False, "ncdu": False, "disktree": True})
 
     def test_snapshot_publishes_extended_telemetry_with_legacy_keys(self):
         with patch.object(activity, "command", return_value=""), patch.object(activity, "audio_state", return_value={"available": False}):

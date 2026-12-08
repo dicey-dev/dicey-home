@@ -9,11 +9,13 @@ import qs.Commons as Commons
 import "HomeModel.js" as Model
 
 // Currently Playing, pinned to the top of Home's left column. The card has one
-// fixed height (232 px tall desktops / 196 px compact) in every state, so the
-// Notifications card below it never moves when a player appears or leaves.
+// fixed height (232 px tall desktops / 196 px compact) while it is shown, and
+// Home hides it entirely (`active` is false) when there is no player or the
+// player is Stopped, so Notifications then fills the whole column. Paused keeps
+// it visible so playback can be resumed.
 // Playing: a record sleeve (real cover, or a placeholder until art loads) with
-// a vinyl peeking out that spins while playback runs. Idle: a recessed well of
-// hairline rings in the same footprint.
+// a vinyl peeking out that spins while playback runs. Paused: the same sleeve
+// with the vinyl at rest.
 Rectangle {
   id: card
   property var pane: null
@@ -23,6 +25,7 @@ Rectangle {
   readonly property real art: Style.space(tall ? 112 : 84)
   readonly property var player: telemetry ? telemetry.player : null
   readonly property bool hasPlayer: !!player
+  readonly property bool active: hasPlayer && player.playbackState !== MprisPlaybackState.Stopped
   readonly property bool playing: hasPlayer && player.isPlaying
   readonly property bool live: !!pane && pane.active
   readonly property bool controllable: hasPlayer && player.canControl

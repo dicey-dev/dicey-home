@@ -11,7 +11,7 @@ theme.
 [![Omarchy plugin](https://img.shields.io/badge/omarchy-plugin-cba6f7)](https://plugins.omarchy.org/)
 ![Status: alpha](https://img.shields.io/badge/status-alpha%200.x-orange)
 
-![Dicey Home: notifications and media on the left, 02 / COMMANDS with the Omarchy menu above the 04 / WORKSPACES console, and the 03 / HARDWARE monitor on the right](preview.png)
+![Dicey Home: notifications and media on the left, COMMANDS with the Omarchy menu above the WORKSPACES console, and the HARDWARE monitor on the right](preview.png)
 
 **Alpha software (0.x).** The current release is **v0.2.0**. Interfaces and
 compatibility with upstream Omarchy releases may change between `0.x` versions.
@@ -24,12 +24,12 @@ Dicey checkout, installer, or synchronization service is required.
 
 | | |
 |---|---|
-| ![Dicey Home at rest: 02 / COMMANDS shows the Omarchy menu as tiles beside notifications, media, workspaces and hardware](docs/screenshots/home.png) | ![Dicey Home in glass mode: the same dashboard over a blurred stock Last Horizon wallpaper with translucent cards](docs/screenshots/home-glass.png) |
-| **Home.** With an empty search, **02 / COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Media and notifications (grouped by app, here with Signal open) sit on the left, **04 / WORKSPACES** below the commands, **03 / HARDWARE** on the right. | **Glass.** Glass: On blurs the wallpaper behind translucent cards; Solid (left) keeps matte surfaces. The choice is saved. |
-| ![02 / INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) | ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) |
-| **Submenus.** Install, Style, Capture, System and every other submenu open inside 02. Backspace or Esc goes back one level and returns the cursor to where you were. | **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in 02 instead of a separate card. Esc returns to the menu it came from. |
+| ![Dicey Home at rest: COMMANDS shows the Omarchy menu as tiles beside notifications, media, workspaces and hardware](docs/screenshots/home.png) | ![Dicey Home in glass mode: the same dashboard over a blurred stock Last Horizon wallpaper with translucent cards](docs/screenshots/home-glass.png) |
+| **Home.** With an empty search, **COMMANDS** shows the same options as Omarchy's menu (Apps, Learn, Appearance, Trigger, Setup, Install, Remove, Update, About, System). Media and notifications (grouped by app, here with Signal open) sit on the left, **WORKSPACES** below the commands, **HARDWARE** on the right. | **Glass.** Glass: On blurs the wallpaper behind translucent cards; Solid (left) keeps matte surfaces. The choice is saved. |
+| ![INSTALL: the Install submenu as tiles inside Home, with Style focused](docs/screenshots/submenu.png) | ![A follow-up question inside Home: Remove › Pick a theme to remove, as three columns of options](docs/screenshots/picker.png) |
+| **Submenus.** Install, Style, Capture, System and every other submenu open inside COMMANDS. Backspace or Esc goes back one level and returns the cursor to where you were. | **Follow-up questions.** When an action run from Home asks a question (here Remove › Theme), the picker opens in COMMANDS instead of a separate card. Esc returns to the menu it came from. |
 | ![Search results for "term": terminal apps, the Install › Terminal menu and a web-search tile](docs/screenshots/search.png) | ![All apps as paged icon tiles with the uninstall confirmation open, Cancel focused](docs/screenshots/all-apps.png) |
-| **Search.** Typing turns 02 into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. | **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. |
+| **Search.** Typing turns COMMANDS into matches: apps, commands and a web search through the default browser's engine. Inside a submenu, search covers that submenu only. | **All apps.** The Apps tile shows every application as tiles, a page at a time (PgUp/PgDn). Delete asks to uninstall inside Home, with Cancel focused. |
 
 Screenshots are rendered offscreen from this repository's QML with sample data:
 the notifications, user name, app list and process list are placeholders, and
@@ -56,8 +56,8 @@ live from the capture machine.
   console (every monitor, workspace and window, with drag-and-drop and keyboard
   control). Layout, glass mode, and workspace labels are remembered across opens
   and shell restarts.
-- **Commands in Home.** **02 / COMMANDS** is Omarchy's own menu as tiles. Every
-  submenu opens in place, with a breadcrumb such as `02 / INSTALL › STYLE`.
+- **Commands in Home.** **COMMANDS** is Omarchy's own menu as tiles. Every
+  submenu opens in place, with a breadcrumb such as `INSTALL › STYLE`.
   Backspace/Esc go back one level, and PgUp/PgDn page through longer menus and
   All apps. Questions an action asks next (Remove › Theme, Setup › Plugins,
   Update › Timezone and the like) open in Home, as does the uninstall
@@ -103,8 +103,8 @@ runtime and degrade gracefully when absent:
   entry launching/matching), and coreutils (`bash`, `stat`, `mkdir`)
 - **Optional tools:** `wpctl` (WirePlumber fallback for audio sink name),
   `nvidia-smi` (NVIDIA GPU utilization), `btop` (Hardware console process/system
-  view), and `ncdu` (Storage tile; falls back to the default file manager via
-  `xdg-open`)
+  view), `disktree` and `ncdu` (Storage tile, in that order; falls back to the default
+  file manager via `xdg-open`)
 
 ## Configuration
 
