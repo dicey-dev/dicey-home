@@ -487,7 +487,7 @@ FocusScope {
           var index = currentIndex
           var item = index >= 0 && index < feedModel.count ? feedModel.get(index) : null
           if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
-            contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), contentY + (event.key === Qt.Key_PageDown ? 1 : -1) * height * 0.8))
+            feedWheel.scrollBy((event.key === Qt.Key_PageDown ? 1 : -1) * height * 0.8)
           } else if (!item) {
             return
           } else if (event.key === Qt.Key_Down) {
@@ -519,7 +519,8 @@ FocusScope {
         }
         spacing: 0
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: HomeScrollBar {}
+        ScrollBar.vertical: HomeScrollBar { onPressedChanged: if (pressed) feedWheel.stop() }
+        HomeWheelScroll { id: feedWheel; flickable: feed; step: Style.space(96) }
         delegate: Item {
           id: entry
           required property var model

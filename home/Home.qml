@@ -122,6 +122,8 @@ FocusScope {
     else { if (applyFilter) applyFilter.stop(); editing = false; notifications.reset(); themePopup.close(); hardware.closeSettings() }
   }
   function resetGridScroll() {
+    tileWheel.stop()
+    pickerWheel.stop()
     tileGrid.contentY = tileGrid.originY
     pickerGrid.contentY = pickerGrid.originY
   }
@@ -180,6 +182,8 @@ FocusScope {
   function focusGridIndex(idx) {
     var grid = activeGrid
     if (!grid || grid.count <= 0) return false
+    var wheel = picker ? pickerWheel : tileWheel
+    wheel.stop()
     var clamped = Math.max(0, Math.min(grid.count - 1, idx))
     grid.currentIndex = clamped
     grid.positionViewAtIndex(clamped, GridView.Contain)
@@ -215,12 +219,9 @@ FocusScope {
       if (target < 0 || target >= gridItems.length || target === focusedTile.gridIndex) return false
       return focusGridIndex(target)
     }
-    var maxY = Math.max(0, grid.contentHeight - grid.height)
-    if (maxY <= 0) return false
-    var nextY = grid.originY + Math.max(0, Math.min(grid.contentY - grid.originY + delta * grid.height, maxY))
-    if (Math.abs(nextY - grid.contentY) < 1) return false
-    grid.contentY = nextY
-    return true
+    var wheel = picker ? pickerWheel : tileWheel
+    if (grid.contentHeight <= grid.height + 1) return false
+    return wheel.scrollBy(delta * grid.height)
   }
   // A hosted question returns nothing to its script, and Home goes back to
   // the menu the action was run from instead of closing.
@@ -271,9 +272,10 @@ FocusScope {
     search.cursorPosition = search.text.length
   }
   function isPinned(id) { return !controller || controller.hiddenTiles.indexOf(id) < 0 }
-  function registerTile(tile) { var next = tiles.slice(); next.push(tile); tiles = next }
+  function registerTile(tile) { tiles.push(tile) }
   function unregisterTile(tile) {
-    tiles = tiles.filter(function(item) { return item && item !== tile })
+    var idx = tiles.indexOf(tile)
+    if (idx >= 0) tiles.splice(idx, 1)
     if (focusedTile === tile) focusedTile = null
   }
   function tileFocused(tile) {
@@ -940,10 +942,12 @@ FocusScope {
               visible: !home.picker
               clip: true
               boundsBehavior: Flickable.StopAtBounds
+              cacheBuffer: Math.round(appGrid.cellHeight * 4)
               cellWidth: Math.max(1, Math.floor(width / appGrid.columns))
               cellHeight: appGrid.cellHeight
               model: home.picker ? [] : home.gridItems
-              ScrollBar.vertical: HomeScrollBar { tone: home.fg }
+              ScrollBar.vertical: HomeScrollBar { tone: home.fg; onPressedChanged: if (pressed) tileWheel.stop() }
+              HomeWheelScroll { id: tileWheel; flickable: tileGrid; step: appGrid.cellHeight * 1.15 }
               delegate: FocusScope {
                 id: app
                 required property var modelData
@@ -1136,10 +1140,12 @@ FocusScope {
               visible: home.picker
               clip: true
               boundsBehavior: Flickable.StopAtBounds
+              cacheBuffer: Math.round(home.pickerRowHeight * 6)
               cellWidth: Math.max(1, Math.floor(width / 3))
               cellHeight: home.pickerRowHeight
               model: home.picker ? home.gridItems : []
-              ScrollBar.vertical: HomeScrollBar { tone: home.fg }
+              ScrollBar.vertical: HomeScrollBar { tone: home.fg; onPressedChanged: if (pressed) pickerWheel.stop() }
+              HomeWheelScroll { id: pickerWheel; flickable: pickerGrid; step: home.pickerRowHeight * 3 }
               delegate: FocusScope {
                 id: option
                 required property var modelData

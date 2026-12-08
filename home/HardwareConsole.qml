@@ -697,14 +697,21 @@ Rectangle {
           clip: true
           spacing: Style.space(2)
           boundsBehavior: Flickable.StopAtBounds
+          cacheBuffer: Style.space(32) * 8
           model: []
           activeFocusOnTab: true
           keyNavigationEnabled: true
           // Rows are re-sorted every sample; keep both the keyboard cursor and
-          // the wheel/scrollbar scroll offset instead of snapping back to top.
+          // the wheel/scrollbar scroll offset instead of snapping back to top,
+          // and defer model swaps while scrolling so momentum never stutters.
           property int keptIndex: 0
           property real keptContentY: 0
+          property bool syncPending: false
+          readonly property bool scrollBusy: moving || dragging || processWheel.active || processBar.pressed
+          onScrollBusyChanged: if (!scrollBusy && syncPending) syncRows()
           function syncRows() {
+            if (count > 0 && scrollBusy) { syncPending = true; return }
+            syncPending = false
             if (count > 0) {
               if (currentIndex >= 0) keptIndex = currentIndex
               keptContentY = contentY
@@ -721,6 +728,7 @@ Rectangle {
           Connections { target: hw; function onRowsChanged() { processList.syncRows() } }
           Component.onCompleted: syncRows()
           function page(direction) {
+            processWheel.stop()
             var rows = Math.max(1, Math.floor(height / (Style.space(30) + spacing)) - 1)
             currentIndex = Math.max(0, Math.min(count - 1, currentIndex + direction * rows))
             keptIndex = currentIndex
@@ -732,6 +740,7 @@ Rectangle {
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
               event.accepted = hw.openBtop()
             } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+              processWheel.stop()
               // Stay in the list at its ends rather than leaking to app navigation.
               if (count > 0) currentIndex = Math.max(0, Math.min(count - 1, currentIndex + (event.key === Qt.Key_Down ? 1 : -1)))
               keptIndex = currentIndex
@@ -740,7 +749,8 @@ Rectangle {
           }
           onActiveFocusChanged: if (activeFocus && count > 0) positionViewAtIndex(currentIndex, ListView.Contain)
           Accessible.name: "Top processes"
-          ScrollBar.vertical: HomeScrollBar { tone: hw.fg }
+          ScrollBar.vertical: HomeScrollBar { id: processBar; tone: hw.fg; onPressedChanged: if (pressed) processWheel.stop() }
+          HomeWheelScroll { id: processWheel; flickable: processList; step: Style.space(32) * 3 }
           delegate: Rectangle {
             id: process
             required property var modelData
