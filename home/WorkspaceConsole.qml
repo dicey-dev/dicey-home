@@ -47,7 +47,13 @@ Rectangle {
     for (var i = 0; i < laneInfos.length; i++) if (laneInfos[i].name === selectedLaneName) return i
     return 0
   }
-  readonly property var desk: WM.laneLayout(laneInfos.map(function(info) { return info.monitor }), deskArea.width, deskArea.height, laneIndex)
+  readonly property real deskMin: WM.deskMinimum(laneInfos.length)
+  // Vertical budget shared by deskArea and lower inside `body` (top-down from
+  // `body.height`, never reading `deskArea.height`, so there is no binding loop).
+  readonly property real splitBudget: Math.max(0, Math.floor(body.height - (headerBar.height + headerRule.height + body.spacing * 3 - Style.space(2))))
+  readonly property real baseLower: Math.round(Math.max(Style.space(112), Math.min(Style.space(250), deck.height * 0.4, splitBudget - deskMin)))
+  readonly property real maxDeskHeight: Math.max(0, Math.floor(splitBudget - baseLower))
+  readonly property var desk: WM.laneLayout(laneInfos.map(function(info) { return info.monitor }), deskArea.width, maxDeskHeight, laneIndex)
   readonly property var selectedLane: laneInfos.length ? laneInfos[laneIndex] : null
   readonly property var rows: ready ? WM.windowRows(snapshot, scope, selectedWorkspace) : []
   readonly property var targetWindow: windowByAddress(selectedWindow) || windowByAddress(snapshot && snapshot.focus ? snapshot.focus.window : "")
@@ -945,6 +951,7 @@ Rectangle {
 
     // Header
     RowLayout {
+      id: headerBar
       Layout.fillWidth: true
       Layout.fillHeight: false
       Layout.preferredHeight: Style.space(32)
@@ -1007,14 +1014,17 @@ Rectangle {
         onClicked: deck.newWorkspace(deck.selectedLaneName)
       }
     }
-    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: Style.spacing.hairline; Layout.topMargin: -Style.space(2); color: deck.pane.hairline }
+    Rectangle { id: headerRule; Layout.fillWidth: true; Layout.preferredHeight: Style.spacing.hairline; Layout.topMargin: -Style.space(2); color: deck.pane.hairline }
 
-    // Monitor desk
+    // Monitor desk: hugs its fitted stages tightly; any leftover vertical room
+    // on tall screens flows into the lower inspector + scratchpads band.
     Item {
       id: deskArea
       Layout.fillWidth: true
-      Layout.fillHeight: true
-      Layout.minimumHeight: WM.deskMinimum(deck.laneInfos.length)
+      Layout.fillHeight: !deck.ready
+      Layout.preferredHeight: deck.ready ? deck.desk.height : 0
+      Layout.minimumHeight: deck.ready ? Math.min(deck.desk.height, deck.deskMin) : deck.deskMin
+      Layout.maximumHeight: deck.ready ? deck.desk.height : Number.POSITIVE_INFINITY
       Repeater {
         model: deck.desk.lanes
         delegate: WorkspaceLane {
@@ -1036,17 +1046,16 @@ Rectangle {
       }
     }
 
-    // Lower band: inspector (1.62) + specials (1).
+    // Lower band: inspector (1.62) + specials (1). Takes at least baseLower
+    // (capped at 250 / 40% while the desk can use more height), plus any extra
+    // height the desk leaves when its stages are width-limited on tall screens.
     RowLayout {
       id: lower
       Layout.fillWidth: true
-      Layout.fillHeight: false
-      // Desk first: keep room for one real stage (plus compact lanes when
-      // there are several monitors), then give the band up to 40%.
-      readonly property real available: body.height - Style.space(32) - Style.space(16)
-      readonly property real deskNeeded: WM.deskMinimum(deck.laneInfos.length)
+      Layout.fillHeight: true
       readonly property bool tight: height < Style.space(150)
-      Layout.preferredHeight: Math.round(Math.max(Style.space(112), Math.min(Style.space(250), deck.height * 0.4, available - deskNeeded)))
+      Layout.minimumHeight: Style.space(112)
+      Layout.preferredHeight: 0
       spacing: Style.space(10)
       visible: deck.ready
 

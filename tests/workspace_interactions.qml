@@ -287,6 +287,20 @@ ShellRoot {
         var inside = scratch && scratch.mapToItem(deck, 0, scratch.height).y < deck.height - 4
         root.log("compact1366", {controlsInside: inside, mode: w.laneMode, stageOk: w.stage[1] >= 96, toggles: w.strip.toggles > 0, togglesFit: w.strip.togglesFit, truncatedTabs: w.truncatedTabs,
           overflowY: home.inspect().overflowY})
+        home.width = 2560; home.height = 1440
+      },
+      function() {
+        var w = deck.inspect()
+        var lanes = deck.desk.lanes
+        var tight = lanes.every(function(l) {
+          var s = root.stageOf(deck.laneInfos[l.index].name)
+          var lane = root.laneItem(deck.laneInfos[l.index].name)
+          var top = s.mapToItem(lane, 0, 0).y
+          var bottom = lane.height - l.tabs.height - (top + s.height)
+          return Math.abs(top - 28) <= 1 && Math.abs(bottom) <= 1 && Math.abs(s.mapToItem(lane, 0, 0).x - 8) <= 1
+        })
+        root.log("tall2560", {mode: w.laneMode, hugged: w.desk[1] < 420 && tight, lowerExpanded: w.lowerBand > 450,
+          overflowY: home.inspect().overflowY})
         Qt.quit()
       }
     ],
