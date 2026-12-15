@@ -66,9 +66,10 @@ EXPECTED = {
              # Nine occupied slots: they scroll, while next-free (+10) and Scratch stay pinned.
              "keycapsPinned": {"slots": [1, 2, 3, 4, 5, 6, 7, 8, 9], "pinned": ["+10", "S"], "scrolls": True}},
     "layout": {"wide1920": {"truncatedTabs": 0, "overflowY": False},
+               "filmstrip": {"stage": 2, "tab": 2, "inactiveTab": 2, "sized": True, "fallback": True, "fixtureSafe": True},
                "libraryFallback": True,
                "cjk1920": {"truncatedTabs": 0, "overflowY": False},
-               "compact1366": {"mode": "focus", "stageOk": True, "toggles": True, "togglesFit": True, "truncatedTabs": 0, "overflowY": False}},
+               "compact1366": {"controlsInside": True, "mode": "focus", "stageOk": True, "toggles": True, "togglesFit": True, "truncatedTabs": 0, "overflowY": False}},
     "keys": {"searchFocused": True, "altOutsideAccepted": True, "altSwitched": {"requests": 0, "preview": {"shown": 12, "live": 11}},
              "altShiftAccepted": True,
              "altShiftSent": True, "renamingIgnored": {"homeAccepted": False, "deckUsed": False, "renaming": 12, "same": True}},

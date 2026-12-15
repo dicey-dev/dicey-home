@@ -41,9 +41,10 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
   const stage = {width: 1280, height: 540};
   const clippedLeft = M.project(byAddress(list, '0xc2'), monitor, stage);
   assert.deepEqual(clippedLeft, {x: 0, y: 18.5, width: 300, height: 518.5, clipped: true, offscreen: false, side: 'left',
-    visible: 0.5, clipLeft: true, clipRight: false, fullscreen: false, maximized: false});
+    frame: {x: -300, y: 0, width: 600, height: 518.5}, visible: 0.5, clipLeft: true, clipRight: false, fullscreen: false, maximized: false});
   const clippedRight = M.project(byAddress(list, '0xc5'), monitor, stage);
   assert.equal(clippedRight.side, 'right');
+  assert.deepEqual([clippedRight.frame.x, clippedRight.frame.width], [0, 600]);
   assert.equal(clippedRight.clipRight, true);
   near(clippedRight.x + clippedRight.width, 1280);
   near(clippedRight.visible, 740 / 1200);
@@ -125,13 +126,15 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
 }
 {
   const monitors = [{width: 2560, height: 1080}, {width: 1920, height: 1080}, {width: 1080, height: 1920}, {width: 1536, height: 960}];
-  // The desk box Home really allocates to the lanes (inspect().home.workspaces.desk
-  // from offscreen renders), per screen size and monitor count: the lower band
-  // gives back room so one stage keeps >= 96 px (plus the compact strip).
+  // The desk box Home allocates to the lanes (inspect().home.workspaces.desk from
+  // offscreen renders), per screen size and monitor count: the lower band gives
+  // back room so one stage keeps >= 96 px (plus the compact strip). The 1366×768
+  // heights follow deskMinimum with a shorter filmstrip in focus mode. Re-measure
+  // them with the offscreen render when the lower band changes.
   const desks = {
     '2560x1080': [[1072, 272], [1072, 272], [1072, 272], [1072, 272]],
     '1920x1080': [[791, 272], [791, 272], [791, 272], [791, 272]],
-    '1366x768': [[552, 168], [552, 204], [552, 204], [552, 204]]};
+    '1366x768': [[552, 198], [552, 216], [552, 216], [552, 216]]};
   const expected = {'2560x1080': ['single', 'row', 'focus', 'focus'], '1920x1080': ['single', 'row', 'focus', 'focus'],
     '1366x768': ['single', 'focus', 'focus', 'focus']};
   for (const [screen, boxes] of Object.entries(desks)) {
@@ -156,7 +159,7 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
             assert.ok(lane.width >= 150, `${label}: compact lane ${lane.width}px`);
           } else {
             const m = monitors[lane.index];
-            assert.ok(lane.tabs.height === M.LANE.tabs && lane.tabs.y + lane.tabs.height === lane.height, `${label}: tabs at bottom`);
+            assert.ok(lane.tabs.height === (H === 216 ? M.LANE.shortTabs : M.LANE.tabs) && lane.tabs.y + lane.tabs.height === lane.height, `${label}: tabs at bottom`);
             assert.ok(lane.stage.height >= M.LANE.minStage, `${label}: stage ${lane.stage.height}px tall`);
             assert.ok(lane.stage.x >= 0 && lane.stage.x + lane.stage.width <= lane.width, `${label}: stage inside lane`);
             assert.ok(lane.stage.y >= M.LANE.header && lane.stage.y + lane.stage.height <= lane.tabs.y, `${label}: stage between header and tabs`);
@@ -176,7 +179,7 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
     }
   }
   // The rendered 1366×768 dual-monitor stage (2560×1080 HDMI selected) measured 227×96.
-  const dual1366 = M.laneLayout(monitors.slice(0, 2), 552, 204, 0).lanes[0].stage;
+  const dual1366 = M.laneLayout(monitors.slice(0, 2), 552, 216, 0).lanes[0].stage;
   assert.ok(dual1366.height >= 96 && Math.abs(dual1366.width - 227) <= 2, JSON.stringify(dual1366));
   assert.equal(M.laneLayout(monitors.slice(0, 2), 820, 800, 0).mode, 'stack');  // tall boxes stack two lanes
   assert.deepEqual(M.laneLayout([], 800, 300), {mode: 'empty', lanes: [], width: 800, height: 300});
@@ -188,28 +191,21 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
 
 // ---------------------------------------------------------------- B11: tab widths and meta
 {
-  assert.deepEqual(M.tabWidth(2, 405), {width: 180, preview: true, overflow: false, total: 404});  // floor leaves 1px slack
+  assert.deepEqual(M.tabWidth(2, 405), {width: 120, overflow: false, total: 284});
   const tight = M.tabWidth(10, 405);
-  assert.deepEqual([tight.width, tight.preview, tight.overflow], [M.TAB.min, false, true]);
+  assert.deepEqual([tight.width, tight.overflow], [M.TAB.min, true]);
   assert.equal(M.tabWidth(1, 2000).width, M.TAB.max);
-  assert.deepEqual(M.tabWidth(0, 400), {width: 0, preview: false, overflow: false, total: M.TAB.plus});
+  assert.deepEqual(M.tabWidth(0, 400), {width: 0, overflow: false, total: M.TAB.plus});
   assert.equal(M.tabWidth(3, 300, false).width, 96);
   // At 1920×1080 (row lanes ~405px) up to 3 tabs keep a 92px+ width and never overflow.
   for (let n = 1; n <= 3; n++) assert.equal(M.tabWidth(n, 405).overflow, false, `${n} tabs`);
-  assert.equal(M.tabWidth(2, 405).preview, true);
-  assert.equal(M.tabWidth(3, 405).preview, false);  // 110px
   assert.deepEqual(['dwindle', 'scrolling', 'floating', 'bogus'].map(M.modeGlyph), ['󱓻', '󰝥', '󰔶', '󱓻']);
-  // Measured sizing: a tab grows to its content (slot + 16-char label ≈ 140px) up
-  // to TAB.fit, dropping the miniature first; it never shrinks below the row share.
-  const label16 = 140, mini = 52;
-  assert.deepEqual(M.tabSize(92, label16, mini), {width: 140, preview: false, fits: true});   // narrow share grows
-  assert.deepEqual(M.tabSize(165, label16, mini), {width: 165, preview: false, fits: true});  // 1920 row lane: no room for the mini
-  assert.deepEqual(M.tabSize(220, label16, mini), {width: 220, preview: true, fits: true});   // wide: label + mini
-  assert.deepEqual(M.tabSize(165, 60, mini), {width: 165, preview: true, fits: true});        // short label keeps the mini
-  assert.deepEqual(M.tabSize(92, 215, mini), {width: 215, preview: false, fits: true});       // 16 wide CJK chars never elide
-  assert.equal(M.tabSize(92, 400, mini).width, M.TAB.fit);                                   // capped
-  assert.equal(M.tabSize(92, 400, mini).fits, false);
-  assert.equal(M.tabSize(0, 30, mini).width, M.TAB.min);
+  // Long captions grow the tab without sacrificing its thumbnail.
+  assert.deepEqual(M.tabSize(92, 140), {width: 140, fits: true});
+  assert.deepEqual(M.tabSize(120, 60), {width: 120, fits: true});
+  assert.deepEqual(M.tabSize(92, 215), {width: 215, fits: true});  // 16 wide CJK chars
+  assert.deepEqual(M.tabSize(92, 400), {width: M.TAB.fit, fits: false});
+  assert.equal(M.tabSize(0, 30).width, M.TAB.min);
   const meta = M.tabs(snap('scrolling-offscreen'), 'HDMI-A-1')[0].meta;
   assert.equal(meta, '󰝥 7');
   assert.ok(!/win|scrolling|·/.test(meta), 'meta is glyph + count only');

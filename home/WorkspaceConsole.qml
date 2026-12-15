@@ -259,6 +259,14 @@ Rectangle {
     for (var i = 0; i < names.length; i++) if (names[i] && index[names[i]]) return names[i]
     return ""
   }
+  // Frame source for WorkspaceFrame: the window's address while Home is open
+  // on a live snapshot (never against a fixture), else "" so the tile keeps
+  // its app-icon fallback. `drawn` is false for compact lanes; hidden windows
+  // and the ones stageTiles drops as offscreen never get a frame.
+  readonly property bool framesActive: ready && !!pane && pane.active && !service.fixture
+  function frameAddress(win, drawn) {
+    return framesActive && drawn && win && !win.hidden && !win.special ? String(win.address || "") : ""
+  }
   // Stage tiles for `windows` on a stage of `stage` px: hidden and offscreen
   // windows drop out, a group draws once (its focused member), floating and
   // fullscreen windows stack on top.
@@ -280,7 +288,13 @@ Rectangle {
       if (key) groups[key] = out.length
       out.push({window: w, rect: rect, order: rect.fullscreen ? 3 : w.floating ? 2 : 1, flags: flags.filter(function(flag) { return !!flag }).join(" ")})
     }
-    out.sort(function(a, b) { return a.order - b.order })
+    // The snapshot is sorted by position. Within a layer put the most
+    // recently focused window on top, including on inactive workspaces.
+    function rank(w) {
+      if (w.address === focus) return -1
+      return w.focusHistory >= 0 ? w.focusHistory : Number.MAX_VALUE
+    }
+    out.sort(function(a, b) { return a.order - b.order || rank(b.window) - rank(a.window) })
     return out
   }
   function clippedSide(windows, monitor, side) {

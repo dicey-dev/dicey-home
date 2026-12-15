@@ -97,26 +97,37 @@ The rest of the centre column, below the app grid, is a live map of Hyprland.
 `home/WorkspaceService.qml` runs `workspaces.py --watch` only while Home is
 open; it streams snapshots (monitors in reading order, Omarchy per-monitor
 blocks, per-workspace layout modes, specials and window geometry) and executes
-validated actions. Each monitor is a lane: header (name, logical size, layout
-chip, **THIS SCREEN** on Home's own monitor, a strip rail for scrolling
-layouts), a stage drawn to the monitor's aspect with every window at its real
-position (floating on top; `FULL` / `MAX` / pin / `⧉N` flags; Hyprland focus =
-solid accent border with an accent title bar and top cap, console selection =
-a double sand hairline ring, so the two read apart even on warm themes where
-the colours are close), and the workspace tabs (slot, Dicey label, mode glyph
-+ window count, `+` for the next free slot). Tabs, Send-to keycaps, the
-inspector's **All** list and the helper's snapshot are always ordered by the
-displayed workspace number (`1, 2, 3 … 10`, never `1, 10, 2` or insertion
-order; ties by id, then monitor reading order, named workspaces last,
-alphabetically), so a slot created between two others appears between them.
-Every view shows the same number for a workspace: its slot when it is in the
-monitor's own block, its raw id when it is a guest from another block (a guest
-`21` reads `21` on its tab, its **All** header and the stage band, never `1`). A tab grows to fit its label (a
-16-character label never elides) and shows a miniature only when there is
-room beside the label; a row that cannot fit scrolls sideways, and a tab
-scrolled out of view is never a drop target. One monitor fills the console;
-two sit side by side or stacked when each stage keeps at least 96 px; three or
-more — and two on a compact screen such as 1366×768 — use focus mode: the
+validated actions. Each monitor has a lane with its name, logical size, layout
+and a **THIS SCREEN** marker on Home's own monitor. Scrolling layouts also
+show a rail for navigating columns.
+
+The stage and the filmstrip below it show windows at their Hyprland positions,
+with floating windows above tiled ones. Hover over a window or select it to
+see its app name. An accent border marks Hyprland focus. A double sand ring
+marks Home's selection. Click a thumbnail to preview a workspace in Home.
+Use `+` to reserve the next free slot.
+
+While Home is open, Quickshell requests still frames from the Wayland windows
+that match the Hyprland addresses. This can show content from other workspaces.
+If a frame is unavailable, Home shows the app icon or an initial. Home keeps
+the previews in memory and releases them when it closes.
+
+![Workspace filmstrip with two tiled windows, a floating window and four workspaces](screenshots/workspace-filmstrip.png)
+
+Tabs, Send-to keycaps, the inspector's **All** list and the helper's snapshot
+use the displayed workspace number for sorting (`1, 2, 3 … 10`). Ties break
+by ID and then monitor reading order. Named workspaces follow in alphabetical
+order. A new slot appears between its neighbours.
+
+Home shows the slot number for a workspace in its monitor's own block and the
+raw ID for a guest. For example, a guest numbered `21` reads `21` on its tab,
+its **All** header and the stage. A tab grows to fit a 16-character label.
+The filmstrip scrolls sideways when the tabs cannot all fit. Tabs scrolled
+out of view cannot receive drops.
+
+One monitor fills the console. Two sit side by side or stack when each stage
+can keep at least 96 px. With three or more monitors, or two on a compact
+screen such as 1366×768, Home switches to focus mode. The
 selected lane gets the stage and the others collapse to a slim 30 px strip
 (monitor name + one-line tab chips, still clickable and still drop targets),
 so the stage keeps at least 96 px.

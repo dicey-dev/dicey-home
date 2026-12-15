@@ -72,6 +72,8 @@ FocusScope {
   readonly property int gridPageIndex: Math.min(gridPages - 1, Math.floor(gridVisibleOffset / Math.max(1, pageSize)))
   readonly property bool glassMode: controller ? controller.glassMode : true
   readonly property string wallpaperPath: services.wallpaperPath
+  readonly property string wallpaperSource: Util.fileUrl(wallpaperPath) + "?v=" + services.wallpaperRevision
+  readonly property string workspaceWallpaper: services.wallpaperStamp ? wallpaperSource : ""
   readonly property bool wallpaperReady: wallpaper.item ? wallpaper.item.ready : false
 
   // Theme tokens shared with HardwareConsole. Glass layers translucent
@@ -598,7 +600,7 @@ FocusScope {
         Image {
           id: wallpaperImage
           anchors.fill: parent
-          source: Util.fileUrl(home.wallpaperPath) + "?v=" + services.wallpaperRevision
+          source: home.wallpaperSource
           // Constant decode cap: blurred at blurMax 48, 1280 px is visually
           // identical to half-native and never changes across open, resize, or
           // monitor switch — so the cached texture stays Image.Ready on Frame 0.

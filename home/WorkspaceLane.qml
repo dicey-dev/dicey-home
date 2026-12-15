@@ -7,11 +7,13 @@ import qs.Commons as Commons
 import "WorkspaceModel.js" as WM
 
 // One monitor lane of 04 / WORKSPACES: header (name, logical size, layout chip,
-// "this screen" marker, scrolling strip rail), a stage drawn to the monitor's
-// real aspect with every window at its real geometry, and the workspace tabs.
-// Compact lanes (focus mode, unselected) collapse to one slim chip strip:
-// the monitor name and its tabs as one-line chips, still clickable and still
-// drop targets.
+// "this screen" marker, scrolling strip rail), a chrome-free stage drawn to the
+// monitor's real aspect with every window at its real geometry (a captured
+// WorkspaceFrame per window; the app icon only when there is no frame), and a
+// filmstrip: each workspace tab carries an aspect-fit preview above its slot /
+// label. Compact lanes (focus mode, unselected) collapse to one slim chip
+// strip: the monitor name and its tabs as one-line chips, still clickable and
+// still drop targets (no previews, no frames).
 Rectangle {
   id: lane
   property var deck: null
@@ -304,7 +306,7 @@ Rectangle {
     x: lane.pad
     y: header.height + Style.space(2)
     width: lane.width - lane.pad * 2
-    height: Math.max(0, lane.height - header.height - WM.LANE.tabs - Style.space(2))
+    height: Math.max(0, lane.height - header.height - lane.box.tabs.height - Style.space(2))
     readonly property var fit: WM.fit(width, height, lane.monitor.width || 16, lane.monitor.height || 9)
     Rectangle {
       id: stage
@@ -323,6 +325,7 @@ Rectangle {
       readonly property real sy: height / Math.max(1, lane.monitor.height || 1)
       // Stage px -> global logical px (the same mapping tiles are drawn with).
       function toGlobal(px, py) { return {x: lane.viewMonitor.x + px / Math.max(0.0001, sx), y: lane.viewMonitor.y + py / Math.max(0.0001, sy)} }
+      WorkspaceBackground { visible: lane.windows.length > 0 }
       // Bar reservation band.
       Rectangle {
         width: parent.width
@@ -334,7 +337,7 @@ Rectangle {
           x: Style.space(6); anchors.verticalCenter: parent.verticalCenter
           width: parent.width - Style.space(12)
           // Only where the bar band is tall enough to hold it without
-          // running into the window title bars below.
+          // running into the windows below.
           visible: parent.height >= Style.space(11) && stage.width >= Style.space(160)
           readonly property var ws: lane.shown || lane.shownDraft
           text: ws ? "WS " + lane.deck.numberOf(lane.shownId) + (lane.deck.labelFor(lane.shownId) ? " · " + lane.deck.labelFor(lane.shownId).toUpperCase() : "")
@@ -363,7 +366,6 @@ Rectangle {
           readonly property var rect: modelData.rect
           readonly property bool focusedWin: lane.deck.snapshot.focus && lane.deck.snapshot.focus.window === win.address
           readonly property bool chosen: lane.deck.selectedWindow === win.address
-          readonly property bool small: width < Style.space(54) || height < Style.space(30)
           readonly property var app: lane.deck.appInfo(win["class"])
           // Drop target: a tiled window of this workspace swaps with this one.
           readonly property var dropInfo: ({type: "window", address: win.address, workspace: win.workspace, monitor: lane.info.name, floating: !!win.floating})
@@ -372,27 +374,21 @@ Rectangle {
           Component.onDestruction: lane.deck.unregisterTarget(tile)
           x: rect.x; y: rect.y
           width: Math.max(Style.space(6), rect.width); height: Math.max(Style.space(6), rect.height)
-          z: win.floating ? 3 + (focusedWin ? 1 : 0) : focusedWin ? 2 : 1
+          z: modelData.order
           radius: Style.space(4)
           color: lane.deck.tileFill
-          // Hyprland focus = solid accent border + accent cap along the top;
-          // console selection = a double sand hairline ring (outer border +
-          // inset ring). Shape, not just hue, so warm themes where sand and
-          // accent nearly match still read both states apart.
+          // Keep the focus accent visible inside the double selection ring.
           border.width: hot ? Style.space(2) : chosen ? Style.spacing.hairline : focusedWin ? Style.space(1.5) : Style.spacing.hairline
-          border.color: hot || chosen ? lane.deck.sand : focusedWin ? Commons.Color.accent : lane.pane.hairlineStrong
+          border.color: hot ? lane.deck.sand : focusedWin ? Commons.Color.accent : chosen ? lane.deck.sand : win.floating ? Util.alpha(lane.deck.sand, 0.6) : lane.pane.hairlineStrong
           opacity: lane.deck.dragging && lane.deck.drag.address === win.address ? 0.35 : 1
           clip: true
           Accessible.role: Accessible.Button
           Accessible.name: tile.app.name + ", " + win.title + (focusedWin ? ", focused" : "") + (chosen ? ", selected" : "")
-          Rectangle {
-            id: focusCap
-            objectName: "focusCap"
-            visible: tile.focusedWin
-            z: 4
-            x: Style.space(1); y: Style.space(1)
-            width: parent.width - Style.space(2); height: Style.space(3)
-            color: Commons.Color.accent
+          WindowPreview {
+            anchors.fill: parent
+            anchors.margins: tile.border.width
+            dataItem: tile.modelData
+            drawn: !lane.compact
           }
           Rectangle {
             objectName: "swapWash"
@@ -414,23 +410,33 @@ Rectangle {
             border.width: Style.spacing.hairline
             border.color: lane.deck.sand
           }
+          // Hover or selection names the window (app, flags, float); never
+          // a permanent title bar over the capture.
           Rectangle {
-            visible: !tile.small
-            width: parent.width; height: Style.space(16)
-            // Hyprland focus also washes the title bar in accent (an area cue).
-            color: tile.focusedWin ? Util.alpha(Commons.Color.accent, 0.22) : Util.alpha(lane.pane.fg, 0.035)
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Style.spacing.hairline; color: lane.pane.gridLine }
+            id: pill
+            objectName: "tilePill"
+            readonly property bool wanted: (tileArea.containsMouse || tile.chosen) && tile.width >= Style.space(46) && tile.height >= Style.space(26)
+            z: 5
+            visible: opacity > 0
+            opacity: wanted ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            x: Style.space(5); y: tile.height - height - Style.space(5)
+            width: Math.max(0, Math.min(tile.width - Style.space(10), pillRow.implicitWidth + Style.space(12)))
+            height: pillRow.implicitHeight + Style.space(5)
+            radius: height / 2
+            color: Util.alpha(lane.pane.bg, 0.84)
+            border.width: Style.spacing.hairline
+            border.color: tile.focusedWin ? Util.alpha(Commons.Color.accent, 0.6) : lane.pane.hairline
             RowLayout {
+              id: pillRow
               anchors.fill: parent
-              anchors.leftMargin: Style.space(4); anchors.rightMargin: Style.space(5)
+              anchors.leftMargin: Style.space(5); anchors.rightMargin: Style.space(6)
               spacing: Style.space(4)
-              AppIcon { app: tile.app; size: Style.space(11) }
-              Label { textFormat: Text.PlainText; text: tile.app.name; font.weight: Font.Bold; color: tile.focusedWin ? Commons.Color.accent : lane.pane.fg; Layout.maximumWidth: tile.width * 0.5 }
-              Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: tile.win.title; color: lane.pane.muted; visible: tile.width >= Style.space(110) }
-              Item { Layout.fillWidth: true; visible: tile.width < Style.space(110) }
+              Rectangle { visible: tile.focusedWin; Layout.preferredWidth: Style.space(5); Layout.preferredHeight: Style.space(5); radius: width / 2; color: Commons.Color.accent }
+              Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: tile.app.name; font.weight: Font.Bold; color: tile.focusedWin ? Commons.Color.accent : lane.pane.fg }
               Label {
                 textFormat: Text.PlainText
-                text: tile.modelData.flags
+                text: (tile.win.floating ? "FLOAT " : "") + tile.modelData.flags
                 visible: text.length > 0 && tile.width >= Style.space(80)
                 color: lane.deck.sand
                 font.pixelSize: Math.max(7, lane.tiny - 1)
@@ -439,14 +445,6 @@ Rectangle {
                 elide: Text.ElideNone
               }
             }
-          }
-          AppIcon {
-            app: tile.app
-            size: tile.small ? Math.min(Style.space(14), tile.width - Style.space(2), tile.height - Style.space(2)) : Math.min(Style.space(26), (tile.height - Style.space(16)) * 0.5)
-            x: tile.small ? (tile.width - size) / 2 : tile.width - size - Style.space(7)
-            y: tile.small ? (tile.height - size) / 2 : tile.height - size - Style.space(6)
-            visible: size >= Style.space(8)
-            opacity: tile.small ? 1 : 0.85
           }
           MouseArea {
             id: tileArea
@@ -542,14 +540,15 @@ Rectangle {
     }
   }
 
-  // Tabs row: never truncates; scrolls sideways only when the tabs cannot fit
-  // at their minimum width.
+  // Filmstrip: one tab per workspace, an aspect-fit preview above its slot /
+  // label. Never truncates; scrolls sideways only when the tabs cannot fit at
+  // their minimum width.
   Item {
     id: tabRow
     x: lane.compact ? compactHead.x + compactHead.width + Style.space(6) : lane.pad
     y: lane.compact ? Style.space(3) : lane.height - height - Style.space(4)
     width: lane.width - x - lane.pad
-    height: lane.compact ? lane.height - Style.space(6) : Style.space(36)
+    height: lane.compact ? lane.height - Style.space(6) : lane.box.tabs.height - Style.space(8)
     readonly property var dropInfo: ({type: "lane", monitor: lane.info.name, id: 0})
     Component.onCompleted: lane.deck.registerTarget(tabRow)
     Component.onDestruction: lane.deck.unregisterTarget(tabRow)
@@ -578,15 +577,15 @@ Rectangle {
             readonly property bool viewing: modelData.id === lane.shownId && !modelData.active
             readonly property bool hot: !!lane.deck && lane.deck.dropHover === tab
             readonly property bool renaming: !!lane.deck && lane.deck.renamingId === modelData.id
-            readonly property bool truncated: tabLabel.truncated || tabMeta.truncated || tabMetaInline.truncated
+            readonly property bool truncated: tabLabel.truncated || tabMeta.truncated
             // A draft's × gets its own column on the right (compact and
             // regular), so it never sits on top of "new · empty".
             readonly property real dismissRoom: modelData.draft ? Style.space(16 + 3) : 0
-            // Measured content: slot + label (+ meta on the second line), so
-            // the tab grows to hold a full 16-character label.
-            readonly property real content: Style.space(17) + dismissRoom + Math.max(tabNumber.implicitWidth + (tabLabel.text ? Style.space(5) + tabLabel.implicitWidth : 0)
-              + (lane.compact ? Style.space(6) + tabMetaInline.implicitWidth : 0), lane.compact ? 0 : tabMeta.implicitWidth)
-            readonly property var size: WM.tabSize(lane.compact ? 0 : lane.tabMetrics.width, content, mini.Layout.preferredWidth)
+            // The caption stays on one line so the thumbnail gets the rest of the tab.
+            readonly property real content: Style.space(23) + dismissRoom + tabNumber.implicitWidth + tabMeta.implicitWidth
+              + (tabLabel.text ? Style.space(5) + tabLabel.implicitWidth : 0) + (modelData.active && !lane.compact ? Style.space(10) : 0)
+            readonly property var size: WM.tabSize(lane.tabMetrics.width, content)
+            readonly property bool inView: !lane.compact && x + width > tabFlick.contentX && x < tabFlick.contentX + tabFlick.width
             width: lane.compact ? Math.max(Style.space(40), Math.min(WM.TAB.fit, Math.ceil(content))) : size.width
             height: tabFlick.height
             radius: Style.space(lane.compact ? 5 : 7)
@@ -610,89 +609,123 @@ Rectangle {
               radius: height / 2
               color: Commons.Color.accent
             }
-            Rectangle {
-              objectName: "liveDot"
-              visible: tab.modelData.active && !lane.compact
-              x: parent.width - width - Style.space(5); y: Style.space(5)
-              width: Style.space(5); height: width; radius: width / 2
-              color: Commons.Color.accent
-            }
-            RowLayout {
-              id: tabBody
-              objectName: "tabBody"
+            ColumnLayout {
               anchors.fill: parent
-              anchors.leftMargin: Style.space(6); anchors.rightMargin: Style.space(7) + tab.dismissRoom
-              spacing: Style.space(7)
-              // Miniature layout preview from the real window rectangles.
-              Rectangle {
-                id: mini
-                visible: !lane.compact && tab.size.preview
-                readonly property real ratio: (lane.monitor.width || 16) / Math.max(1, lane.monitor.height || 9)
-                Layout.preferredHeight: Style.space(22)
-                Layout.preferredWidth: Math.min(Style.space(56), Math.round(Style.space(22) * ratio))
-                radius: Style.space(3)
-                color: lane.pane.stageFill
-                border.width: Style.spacing.hairline
-                border.color: lane.pane.hairline
-                clip: true
-                Repeater {
-                  model: mini.visible && lane.deck ? lane.deck.stageTiles(WM.windowsOn(lane.deck.snapshot, tab.modelData.id), lane.monitor, {width: mini.width - 2, height: mini.height - 2}) : []
+              anchors.leftMargin: Style.space(6); anchors.rightMargin: Style.space(7)
+              anchors.topMargin: lane.compact ? 0 : Style.space(4); anchors.bottomMargin: lane.compact ? 0 : Style.space(3)
+              spacing: Style.space(3)
+              // Aspect-fit preview of the workspace, built from the real
+              // window rectangles; a window shows its captured frame, or its
+              // app icon when it has none. Drafts are an empty outline.
+              Item {
+                id: thumbSlot
+                objectName: "tabThumb"
+                visible: !lane.compact
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                readonly property var box: WM.fit(width, height, lane.monitor.width || 16, lane.monitor.height || 9)
+                Rectangle {
+                  id: thumb
+                  visible: thumbSlot.box.width > 0
+                  x: thumbSlot.box.x; y: thumbSlot.box.y
+                  width: thumbSlot.box.width; height: thumbSlot.box.height
+                  radius: Style.space(4)
+                  color: tab.modelData.draft ? "transparent" : lane.pane.stageFill
+                  clip: true
+                  readonly property var tiles: visible && !tab.modelData.draft && lane.deck
+                    ? lane.deck.stageTiles(WM.windowsOn(lane.deck.snapshot, tab.modelData.id), lane.monitor, {width: width - 2, height: height - 2}) : []
+                  WorkspaceBackground { visible: tab.inView && tab.modelData.count > 0 }
+                  Repeater {
+                    model: thumb.tiles
+                    delegate: Rectangle {
+                      id: mini
+                      required property var modelData
+                      readonly property var win: modelData.window
+                      readonly property bool focusedWin: !!lane.deck.snapshot.focus && lane.deck.snapshot.focus.window === win.address
+                      x: 1 + modelData.rect.x; y: 1 + modelData.rect.y
+                      width: Math.max(2, modelData.rect.width); height: Math.max(2, modelData.rect.height)
+                      z: modelData.order
+                      radius: Style.space(1.5)
+                      color: lane.deck.tileFill
+                      clip: true
+                      WindowPreview {
+                        anchors.fill: parent
+                        dataItem: mini.modelData
+                        drawn: tab.inView
+                        miniature: true
+                      }
+                      Rectangle {
+                        z: 2
+                        anchors.fill: parent
+                        radius: mini.radius
+                        color: "transparent"
+                        border.width: mini.focusedWin ? Style.space(1.2) : Style.spacing.hairline
+                        border.color: mini.focusedWin ? Commons.Color.accent : mini.win.floating ? Util.alpha(lane.deck.sand, 0.7) : Util.alpha(lane.pane.fg, 0.16)
+                      }
+                    }
+                  }
+                  Label {
+                    objectName: "tabThumbEmpty"
+                    textFormat: Text.PlainText
+                    anchors.centerIn: parent
+                    visible: !tab.modelData.draft && !tab.modelData.count && parent.height >= Style.space(18) && implicitWidth <= parent.width
+                    text: "empty"
+                    color: lane.pane.dim
+                    font.pixelSize: Math.max(7, lane.tiny - 1.5)
+                    elide: Text.ElideNone
+                  }
+                  // Outline over the frames: live = accent, otherwise a hairline
+                  // (a draft's is stronger, it has no content).
                   Rectangle {
-                    required property var modelData
-                    x: 1 + modelData.rect.x + 0.5; y: 1 + modelData.rect.y + 0.5
-                    width: Math.max(1, modelData.rect.width - 1); height: Math.max(1, modelData.rect.height - 1)
-                    radius: 1
-                    color: lane.deck.snapshot.focus && lane.deck.snapshot.focus.window === modelData.window.address ? Commons.Color.accent
-                      : modelData.window.floating ? Util.alpha(lane.deck.sand, 0.6) : Util.alpha(lane.pane.fg, 0.2)
+                    objectName: "tabThumbEdge"
+                    z: 12
+                    anchors.fill: parent
+                    radius: thumb.radius
+                    color: "transparent"
+                    border.width: tab.modelData.active ? Style.space(1.5) : Style.spacing.hairline
+                    border.color: tab.modelData.active ? Util.alpha(Commons.Color.accent, 0.75) : tab.modelData.draft ? lane.pane.hairlineStrong : lane.pane.hairline
                   }
                 }
               }
-              ColumnLayout {
+              RowLayout {
+                id: caption
                 Layout.fillWidth: true
-                spacing: Style.space(1)
-                RowLayout {
+                Layout.rightMargin: tab.dismissRoom
+                spacing: Style.space(5)
+                Label {
+                  id: tabNumber
+                  textFormat: Text.PlainText
+                  text: tab.modelData.number || "·"
+                  font.pixelSize: lane.compact ? Style.font.caption : Style.font.body
+                  font.weight: Font.Bold
+                  elide: Text.ElideNone
+                  color: tab.modelData.focused || tab.modelData.active ? Commons.Color.accent : lane.pane.soft
+                }
+                Label {
+                  id: tabLabel
+                  textFormat: Text.PlainText
                   Layout.fillWidth: true
-                  spacing: Style.space(5)
-                  Label {
-                    id: tabNumber
-                    textFormat: Text.PlainText
-                    text: tab.modelData.number || "·"
-                    font.pixelSize: lane.compact ? Style.font.caption : Style.font.body
-                    font.weight: Font.Bold
-                    elide: Text.ElideNone
-                    color: tab.modelData.focused || tab.modelData.active ? Commons.Color.accent : lane.pane.soft
-                  }
-                  Label {
-                    id: tabLabel
-                    textFormat: Text.PlainText
-                    Layout.fillWidth: true
-                    visible: !tab.renaming
-                    text: tab.modelData.label || (tab.modelData.guest ? "guest" : "")
-                    color: tab.modelData.label ? lane.pane.fg : lane.pane.dim
-                    font.pixelSize: Style.font.caption
-                    font.weight: Font.DemiBold
-                  }
-                  Label {
-                    id: tabMetaInline
-                    textFormat: Text.PlainText
-                    objectName: "tabMetaInline"
-                    visible: lane.compact
-                    text: tab.modelData.meta + (tab.modelData.hasFullscreen ? " FULL" : "")
-                    color: lane.pane.dim
-                    font.pixelSize: Math.max(7, lane.tiny - 0.5)
-                    elide: Text.ElideNone
-                  }
+                  visible: !tab.renaming
+                  text: tab.modelData.label || (tab.modelData.guest ? "guest" : "")
+                  color: tab.modelData.label ? lane.pane.fg : lane.pane.dim
+                  font.pixelSize: Style.font.caption
+                  font.weight: Font.DemiBold
                 }
                 Label {
                   id: tabMeta
                   textFormat: Text.PlainText
-                  objectName: "tabMeta"
-                  visible: !lane.compact
-                  Layout.fillWidth: true
-                  text: tab.modelData.meta + (tab.modelData.hasFullscreen ? "  FULL" : "") + (tab.modelData.active ? "  · live" : "")
-                  color: lane.pane.dim
+                  objectName: lane.compact ? "tabMetaInline" : "tabMeta"
+                  text: tab.modelData.meta + (tab.modelData.hasFullscreen ? " FULL" : "")
+                  color: lane.pane.muted
                   font.pixelSize: Math.max(7, lane.tiny - 0.5)
                   elide: Text.ElideNone
+                }
+                Rectangle {
+                  objectName: "liveDot"
+                  visible: tab.modelData.active && !lane.compact
+                  implicitWidth: Style.space(5); implicitHeight: implicitWidth; radius: width / 2
+                  color: Commons.Color.accent
                 }
               }
             }
@@ -725,7 +758,7 @@ Rectangle {
               visible: !!tab.modelData.draft && !tab.renaming
               z: 2
               width: Style.space(16); height: width; radius: width / 2
-              x: parent.width - width - Style.space(3); y: lane.compact ? (parent.height - height) / 2 : Style.space(3)
+              x: parent.width - width - Style.space(3); y: lane.compact ? (parent.height - height) / 2 : parent.height - Style.space(3) - (caption.height + height) / 2
               color: dismissArea.containsMouse ? lane.pane.cardHover : "transparent"
               Accessible.role: Accessible.Button
               Accessible.name: "Discard new workspace " + tab.modelData.number
@@ -786,9 +819,43 @@ Rectangle {
     }
   }
 
+  component WorkspaceBackground: Image {
+    anchors.fill: parent
+    anchors.margins: 1
+    source: visible && lane.pane.active ? lane.pane.workspaceWallpaper : ""
+    sourceSize: Qt.size(512, 512)
+    fillMode: Image.PreserveAspectCrop
+    asynchronous: true
+    opacity: 0.38
+  }
+
+  component WindowPreview: Item {
+    id: preview
+    required property var dataItem
+    required property bool drawn
+    property bool miniature: false
+    readonly property var crop: dataItem.rect.frame
+    clip: true
+    WorkspaceFrame {
+      id: frame
+      x: preview.crop ? preview.crop.x : 0
+      y: preview.crop ? preview.crop.y : 0
+      width: preview.crop ? preview.crop.width : preview.width
+      height: preview.crop ? preview.crop.height : preview.height
+      address: lane.deck.frameAddress(preview.dataItem.window, preview.drawn)
+    }
+    AppIcon {
+      objectName: "frameFallback"
+      anchors.centerIn: parent
+      visible: !frame.hasContent && size >= Style.space(7)
+      app: visible ? lane.deck.appInfo(preview.dataItem.window["class"]) : null
+      size: Math.floor(Math.min(Style.space(preview.miniature ? 16 : 30), Math.min(preview.width, preview.height) * 0.6))
+    }
+  }
+
   component EdgeBadge: Rectangle {
     property alias text: badgeText.text
-    y: (parent.height - height) / 2
+    y: parent.height - height - Style.space(4)
     width: badgeText.implicitWidth + Style.space(8)
     height: badgeText.implicitHeight + Style.space(2)
     radius: Style.space(4)

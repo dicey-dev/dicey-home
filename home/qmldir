@@ -13,3 +13,4 @@ NotificationCenter NotificationCenter.qml
 WorkspaceConsole WorkspaceConsole.qml
 WorkspaceLane WorkspaceLane.qml
 WorkspaceService WorkspaceService.qml
+WorkspaceFrame WorkspaceFrame.qml
