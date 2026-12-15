@@ -130,7 +130,9 @@ can keep at least 96 px. With three or more monitors, or two on a compact
 screen such as 1366×768, Home switches to focus mode. The
 selected lane gets the stage and the others collapse to a slim 30 px strip
 (monitor name + one-line tab chips, still clickable and still drop targets),
-so the stage keeps at least 96 px.
+so the stage keeps at least 96 px. Lanes hug the height of their fitted
+previews on tall displays, giving any leftover height to the inspector and
+specials band below.
 
 Below the desk, the inspector lists the selected workspace's windows (or all of
 them) with status chips (`col 2/4`, `tiled`, `float`, `full`, `max`,

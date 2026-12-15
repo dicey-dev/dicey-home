@@ -181,6 +181,38 @@ for (const name of ['logicalSize', 'lanes', 'laneLayout', 'project', 'columns', 
   // The rendered 1366×768 dual-monitor stage (2560×1080 HDMI selected) measured 227×96.
   const dual1366 = M.laneLayout(monitors.slice(0, 2), 552, 216, 0).lanes[0].stage;
   assert.ok(dual1366.height >= 96 && Math.abs(dual1366.width - 227) <= 2, JSON.stringify(dual1366));
+  // On large screens (e.g. 2560×1440 desk 1072×615), lanes hug their width-limited
+  // stages tightly instead of leaving vertical dead space above and below.
+  const dual169 = M.laneLayout([{width: 2560, height: 1440}, {width: 1920, height: 1080}], 1072, 615, 0);
+  assert.equal(dual169.mode, 'row');
+  assert.ok(dual169.height < 420, `dual 16:9 hugs vertically: ${dual169.height}`);
+  for (const lane of dual169.lanes) {
+    assert.equal(lane.height, dual169.height);
+    assert.equal(lane.stage.y, M.LANE.header + 2);
+    assert.ok(lane.tabs.y - (lane.stage.y + lane.stage.height) <= 1);
+    assert.equal(lane.stage.x, 8);
+  }
+  // Mixed aspect ratios on a tall screen balance lane widths so both stages match height with zero dead space.
+  const dualMixed = M.laneLayout([{width: 2560, height: 1080}, {width: 1536, height: 960}], 1072, 615, 0);
+  assert.equal(dualMixed.mode, 'row');
+  assert.ok(dualMixed.height < 400, `dual mixed hugs vertically: ${dualMixed.height}`);
+  assert.ok(Math.abs(dualMixed.lanes[0].stage.height - dualMixed.lanes[1].stage.height) <= 2);
+  for (const lane of dualMixed.lanes) {
+    assert.equal(lane.stage.y, M.LANE.header + 2);
+    assert.ok(lane.tabs.y - (lane.stage.y + lane.stage.height) <= 1);
+  }
+  // Single ultrawide, focus mode with ultrawide selected, and tall stacked lanes all hug vertically.
+  const singleWide = M.laneLayout([{width: 2560, height: 1080}], 1072, 615, 0);
+  assert.equal(singleWide.mode, 'single');
+  assert.ok(singleWide.height < 580 && singleWide.lanes[0].stage.y === M.LANE.header + 2);
+  const focusWide = M.laneLayout(monitors.slice(0, 3), 1072, 615, 0);
+  assert.equal(focusWide.mode, 'focus');
+  assert.ok(focusWide.height < 615);
+  assert.equal(focusWide.lanes[1].y, focusWide.lanes[0].height + M.LANE.compactGap);
+  const tallStack = M.laneLayout([{width: 2560, height: 1440}, {width: 1920, height: 1080}], 820, 1200, 0);
+  assert.equal(tallStack.mode, 'stack');
+  assert.ok(tallStack.height < 1200);
+  assert.equal(tallStack.lanes[1].y, tallStack.lanes[0].height + M.LANE.gap);
   assert.equal(M.laneLayout(monitors.slice(0, 2), 820, 800, 0).mode, 'stack');  // tall boxes stack two lanes
   assert.deepEqual(M.laneLayout([], 800, 300), {mode: 'empty', lanes: [], width: 800, height: 300});
   assert.equal(M.laneLayout(monitors.slice(0, 3), 800, 300, 9).selected, 2);  // clamped

@@ -236,7 +236,7 @@ function fit(boxWidth, boxHeight, width, height) {
   return {x: Math.floor((boxWidth - w) / 2), y: Math.floor((boxHeight - h) / 2), width: w, height: h}
 }
 
-function laneBox(index, x, y, width, height, monitor, compact) {
+function laneBox(index, x, y, width, height, monitor, compact, hug) {
   // QML insets the stage by 2px below the header; mirror it so tests measure
   // the stage the view really draws.
   // Shrink the filmstrip on short multi-monitor desks to leave room for
@@ -244,11 +244,20 @@ function laneBox(index, x, y, width, height, monitor, compact) {
   var available = height - LANE.header - 2
   var tabHeight = Math.max(LANE.shortTabs, Math.min(LANE.tabs, available - LANE.minStage))
   var stageHeight = compact ? 0 : Math.max(0, available - tabHeight)
+  var mw = monitor ? monitor.width : 16, mh = monitor ? monitor.height : 9
   var stage = compact ? {x: 0, y: 0, width: 0, height: 0}
-    : fit(width - 16, stageHeight, monitor ? monitor.width : 16, monitor ? monitor.height : 9)
+    : fit(width - 16, stageHeight, mw, mh)
+  var boxHeight = height
+  if (!compact && hug && stage.height > 0 && stage.height < stageHeight) {
+    // Keep up to 1 extra px when width-limited height floored down, so QML's
+    // re-fit inside stageArea keeps the full width instead of shrinking 1–2 px.
+    var tightStage = Math.min(stageHeight, Math.max(stage.height, Math.ceil(stage.width * mh / Math.max(1, mw))))
+    boxHeight = LANE.header + 2 + tightStage + tabHeight
+    stage = {x: stage.x, y: Math.floor((tightStage - stage.height) / 2), width: stage.width, height: stage.height}
+  }
   if (!compact) { stage.x += 8; stage.y += LANE.header + 2 }
-  var tabs = compact ? {y: 0, height: height, width: width} : {y: height - tabHeight, height: tabHeight, width: width}
-  return {index: index, x: x, y: y, width: width, height: height, compact: compact, stage: stage, tabs: tabs}
+  var tabs = compact ? {y: 0, height: boxHeight, width: width} : {y: boxHeight - tabHeight, height: tabHeight, width: width}
+  return {index: index, x: x, y: y, width: width, height: boxHeight, compact: compact, stage: stage, tabs: tabs}
 }
 
 // Smallest stage area of an arrangement, or -1 when a stage is too short.
@@ -266,33 +275,58 @@ function stageScore(boxes, widthNeeded) {
 // two sit side by side or stacked, whichever gives the smaller stage more
 // area; three or more (or two that do not fit) use focus mode: the selected
 // lane gets the stage and the others collapse to compact header + tab rows in
-// a strip along the bottom. Nothing ever overflows the box.
+// a strip along the bottom. Lanes hug their fitted stage height instead of
+// leaving vertical padding above and below the preview; `height` is the used
+// height (<= the box height). Nothing ever overflows the box.
 function laneLayout(monitors, width, height, selected) {
   var list = monitors || [], count = list.length
   var W = Math.max(0, Math.floor(num(width))), H = Math.max(0, Math.floor(num(height)))
   if (!count) return {mode: "empty", lanes: [], width: W, height: H}
   var pick = Math.max(0, Math.min(count - 1, Math.floor(num(selected))))
-  if (count === 1) return {mode: "single", lanes: [laneBox(0, 0, 0, W, H, list[0], false)], width: W, height: H, selected: 0}
+  if (count === 1) {
+    var only = laneBox(0, 0, 0, W, H, list[0], false, true)
+    return {mode: "single", lanes: [only], width: W, height: only.height, selected: 0}
+  }
   if (count === 2) {
     var half = Math.floor((W - LANE.gap) / 2), tall = Math.floor((H - LANE.gap) / 2)
-    var row = [laneBox(0, 0, 0, half, H, list[0], false), laneBox(1, half + LANE.gap, 0, W - half - LANE.gap, H, list[1], false)]
-    var stack = [laneBox(0, 0, 0, W, tall, list[0], false), laneBox(1, 0, tall + LANE.gap, W, H - tall - LANE.gap, list[1], false)]
+    var row = [laneBox(0, 0, 0, half, H, list[0], false, true), laneBox(1, half + LANE.gap, 0, W - half - LANE.gap, H, list[1], false, true)]
+    var stack = [laneBox(0, 0, 0, W, tall, list[0], false, true), laneBox(1, 0, tall + LANE.gap, W, H - tall - LANE.gap, list[1], false, true)]
     var rowScore = stageScore(row, LANE.minLaneWidth), stackScore = stageScore(stack, 0)
-    if (rowScore > 0 || stackScore > 0)
-      return rowScore >= stackScore ? {mode: "row", lanes: row, width: W, height: H, selected: pick}
-                                    : {mode: "stack", lanes: stack, width: W, height: H, selected: pick}
+    if (rowScore > 0 || stackScore > 0) {
+      if (rowScore >= stackScore) {
+        // When lanes have meaningful vertical mismatch (e.g. mixed aspect ratios
+        // on a tall screen), share width proportionally within minLaneWidth so
+        // both stages reach matching heights without vertical dead space.
+        if (Math.abs(row[0].height - row[1].height) > 20) {
+          var usableW = W - LANE.gap
+          var r0 = (list[0].width || 16) / Math.max(1, list[0].height || 9)
+          var r1 = (list[1].width || 16) / Math.max(1, list[1].height || 9)
+          var w0 = Math.max(LANE.minLaneWidth, Math.min(usableW - LANE.minLaneWidth, Math.round((usableW - 32) * r0 / (r0 + r1)) + 16))
+          var balanced = [laneBox(0, 0, 0, w0, H, list[0], false, true), laneBox(1, w0 + LANE.gap, 0, usableW - w0, H, list[1], false, true)]
+          var balancedScore = stageScore(balanced, LANE.minLaneWidth)
+          if (balancedScore > 0 && ((row[0].height < H && row[1].height < H) || balancedScore >= rowScore)) row = balanced
+        }
+        var rowH = Math.max(row[0].height, row[1].height)
+        if (row[0].height !== rowH) row[0] = laneBox(0, row[0].x, 0, row[0].width, rowH, list[0], false, false)
+        if (row[1].height !== rowH) row[1] = laneBox(1, row[1].x, 0, row[1].width, rowH, list[1], false, false)
+        return {mode: "row", lanes: row, width: W, height: rowH, selected: pick}
+      }
+      stack[1].y = stack[0].height + LANE.gap
+      return {mode: "stack", lanes: stack, width: W, height: stack[0].height + LANE.gap + stack[1].height, selected: pick}
+    }
   }
   var compactHeight = LANE.compact
   var others = count - 1, mainHeight = Math.max(0, H - compactHeight - LANE.compactGap)
+  var main = laneBox(pick, 0, 0, W, mainHeight, list[pick], false, true)
   var cell = Math.floor((W - LANE.compactGap * (others - 1)) / others)
   var boxes = [], k = 0
   for (var i = 0; i < count; i++) {
-    if (i === pick) { boxes.push(laneBox(i, 0, 0, W, mainHeight, list[i], false)); continue }
+    if (i === pick) { boxes.push(main); continue }
     var x = k * (cell + LANE.compactGap)
-    boxes.push(laneBox(i, x, mainHeight + LANE.compactGap, k === others - 1 ? W - x : cell, compactHeight, list[i], true))
+    boxes.push(laneBox(i, x, main.height + LANE.compactGap, k === others - 1 ? W - x : cell, compactHeight, list[i], true, false))
     k++
   }
-  return {mode: "focus", lanes: boxes, width: W, height: H, selected: pick}
+  return {mode: "focus", lanes: boxes, width: W, height: main.height + LANE.compactGap + compactHeight, selected: pick}
 }
 
 // Desk height the console must keep for `count` monitors: one full lane with a
