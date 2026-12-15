@@ -53,11 +53,24 @@ Rectangle {
   readonly property bool scrolls: shownMode === "scrolling" && (panRange.min < 0 || panRange.max > 0)
   readonly property var tabsModel: info.tabs || []
   readonly property var tabMetrics: WM.tabWidth(tabsModel.length, tabRow.width, info.nextSlot > 0)
+  // A wheel notch moves one workspace along this lane's filmstrip; a touchpad
+  // accumulates smaller deltas until they reach a notch's worth.
+  property real wheelAccumulator: 0
   // Keep a tab (keyboard cursor, drag target) scrolled into the tab row.
   function revealTab(item) {
     if (!item || !tabFlick.interactive) return
     if (item.x < tabFlick.contentX) tabFlick.contentX = item.x
     else if (item.x + item.width > tabFlick.contentX + tabFlick.width) tabFlick.contentX = Math.min(tabFlick.contentWidth - tabFlick.width, item.x + item.width - tabFlick.width)
+  }
+  function scrollTabs(delta) {
+    if (!deck || deck.dragging || deck.renamingId > 0) { wheelAccumulator = 0; return false }
+    var wheel = Util.wheelSteps(wheelAccumulator, delta)
+    wheelAccumulator = wheel.remainder
+    if (wheel.steps === 0) return false
+    var ids = tabsModel.map(function(tab) { return tab.id })
+    var next = WM.stepSelection(ids, shownId, -wheel.steps)
+    if (next === null || next === shownId) return false
+    return deck.selectWorkspace(next)
   }
 
   function stageSize() { return compact ? [0, 0] : [Math.round(stage.width), Math.round(stage.height)] }
@@ -561,6 +574,24 @@ Rectangle {
       interactive: contentWidth > width + 1
       boundsBehavior: Flickable.StopAtBounds
       clip: true
+      WheelHandler {
+        id: tabWheel
+        objectName: "tabWheel"
+        orientation: Qt.Horizontal | Qt.Vertical
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        target: null
+        onWheel: function(event) {
+          if (!lane.deck || lane.deck.dragging || lane.deck.renamingId > 0) {
+            lane.wheelAccumulator = 0
+            event.accepted = false
+            return
+          }
+          var delta = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y
+          if (delta === 0) { event.accepted = false; return }
+          lane.scrollTabs(delta)
+          event.accepted = true
+        }
+      }
       Row {
         id: tabContent
         spacing: lane.compact ? Style.space(4) : WM.TAB.gap

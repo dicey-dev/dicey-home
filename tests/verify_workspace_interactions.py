@@ -77,6 +77,7 @@ EXPECTED = {
     "restore": {"restoreToSelectedLane": True, "dragOutUntags": True},
     "preview": {"tabClickPreviews": {"requests": 0, "edp": {"shown": 2, "live": 1}, "hdmi": {"shown": 11, "live": 11}, "selected": 2},
                 "keysPreview": {"requests": 0, "left": 1, "digit": 1, "now": {"shown": 2, "live": 1}},
+                "wheelPreview": {"requests": 0, "bothAxes": True, "down": 12, "clamp": 12, "partial": 12, "accum": 11, "edp": 1, "blockedRename": True, "restored": 2},
                 "tileClickSelects": {"requests": 0, "selected": "0x5615d0aa0020", "onPreviewStage": True},
                 "indicators": {"viewingSand": True, "liveDotOn1": True, "liveDotOn2": False},
                 "spaceFocuses": {"focus": True, "closed": 0},
