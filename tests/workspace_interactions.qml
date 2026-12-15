@@ -72,6 +72,8 @@ ShellRoot {
     if (item.objectName === name) return item
     var kids = item.children || []
     for (var i = 0; i < kids.length; i++) { var hit = find(kids[i], name); if (hit) return hit }
+    var res = item.resources || []
+    for (var j = 0; j < res.length; j++) { var rhit = find(res[j], name); if (rhit) return rhit }
     return null
   }
   function ev(key, mods, scan, text) { return {key: key, modifiers: mods || 0, nativeScanCode: scan || 0, text: text || "", accepted: false, isAutoRepeat: false} }
@@ -319,6 +321,18 @@ ShellRoot {
         deck.handleKey(ev(0x31, 0, 10, "1")); var digit = root.shownOn("eDP-1").shown
         deck.handleKey(ev(0x32, 0, 11, "2"))
         root.log("keysPreview", {requests: root.fingerprint() - root.rid0, left: left, digit: digit, now: root.shownOn("eDP-1")})
+        // Scrolling over a lane's filmstrip steps that monitor's workspaces (wheel + touchpad accumulation, clamped at ends, blocked while renaming).
+        var hdmiLane = root.laneItem("HDMI-A-1"), edpLane = root.laneItem("eDP-1")
+        var wheelHandler = root.find(hdmiLane, "tabWheel")
+        hdmiLane.scrollTabs(-120); var wDown = root.shownOn("HDMI-A-1").shown
+        hdmiLane.scrollTabs(-120); var wClamp = root.shownOn("HDMI-A-1").shown
+        hdmiLane.scrollTabs(50); hdmiLane.scrollTabs(50); var wPartial = root.shownOn("HDMI-A-1").shown
+        hdmiLane.scrollTabs(40); var wAccum = root.shownOn("HDMI-A-1").shown
+        edpLane.scrollTabs(120); var wEdp = root.shownOn("eDP-1").shown
+        deck.startRename(1); var wRename = edpLane.scrollTabs(-120); deck.cancelRename()
+        edpLane.scrollTabs(-120)
+        root.log("wheelPreview", {requests: root.fingerprint() - root.rid0, bothAxes: !!wheelHandler && wheelHandler.orientation === (Qt.Horizontal | Qt.Vertical),
+          down: wDown, clamp: wClamp, partial: wPartial, accum: wAccum, edp: wEdp, blockedRename: !wRename, restored: root.shownOn("eDP-1").shown})
         // Stage tiles of the previewed workspace (2) are drawn on eDP-1's stage; clicking one only selects it.
         var floater = root.tile("0x5615d0aa0020")
         root.area(floater, "tileArea").clicked(null)

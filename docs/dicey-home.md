@@ -160,7 +160,7 @@ changes on the explicit actions:
 
 | Gesture | Inside Home only | Changes Hyprland |
 | --- | --- | --- |
-| Tab | click, **←→**, **1–0**, **Alt+1–0** preview it | double-click, **Enter** (no window selected), lane **Switch ↗** or footer **Switch ↗**: switch the monitor and close Home; **Space**: switch and stay |
+| Tab | click, scroll over the filmstrip, **←→**, **1–0**, **Alt+1–0** preview it | double-click, **Enter** (no window selected), lane **Switch ↗** or footer **Switch ↗**: switch the monitor and close Home; **Space**: switch and stay |
 | Window (tile, inspector row, special chip) | click selects it | double-click, **Enter**, row **↗**: focus it and close Home; **Space**: focus and stay; a docked (minimized) window restores instead |
 | Scrolling strip rail segment | click selects the column's window | — |
 
@@ -217,7 +217,9 @@ the cursor, then the focused window (or monitor) if a dispatcher moved them —
 focus last, because warping the cursor under `follow_mouse` can refocus
 whatever is under the pointer.
 
-Mouse otherwise: wheel over a scrolling stage pans the preview. Keyboard:
+Mouse otherwise: wheel over a scrolling stage pans the preview, and wheel (or
+touchpad scroll) over a lane's filmstrip steps through that monitor's
+workspaces. Keyboard:
 **Tab** (or **Down** from the app grid) enters the console, **Shift+Tab** /
 **Up** leaves; **←→** and **1–0** preview, **↑↓** windows, **Enter** switch /
 jump and close, **Space** switch / jump and stay, **Shift+1–0** send silently,
