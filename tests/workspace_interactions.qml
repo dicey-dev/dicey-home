@@ -87,6 +87,12 @@ ShellRoot {
   function tile(address) { return deck.targets.filter(function(t) { return t.dropInfo && t.dropInfo.type === "window" && t.dropInfo.address === address && t.objectName !== "row" && t.rect !== undefined })[0] }
   function stageOf(monitor) { return deck.targets.filter(function(t) { return t.dropInfo && t.dropInfo.type === "stage" && t.dropInfo.monitor === monitor })[0] }
   function area(item, name) { return find(item, name) }
+  function frames(item) {
+    if (item instanceof DH.WorkspaceFrame) return [item]
+    var result = []
+    for (var child of item.children || []) result = result.concat(frames(child))
+    return result
+  }
   // Requests sent so far (pending + settled) — a pure preview must not add one.
   function fingerprint() { return deck.service.nextRid }
   function shownOn(monitor) { var row = deck.inspect().shown.filter(function(entry) { return entry[0] === monitor })[0]; return row ? {shown: row[1], live: row[2]} : null }
@@ -253,6 +259,15 @@ ShellRoot {
       function() {
         deck = find(home, "workspaces")
         var w = deck.inspect()
+        // The third scrolling column is outside the monitor on both maps.
+        // A fixture must never capture a real client with a matching address.
+        var stageFrames = root.frames(root.stageOf("HDMI-A-1"))
+        var stripFrames = root.frames(root.tab(11))
+        root.log("filmstrip", {stage: stageFrames.length, tab: stripFrames.length,
+          inactiveTab: root.frames(root.tab(12)).length,
+          sized: stageFrames.concat(stripFrames).every(function(f) { return f.width > 0 && f.height > 0 }),
+          fallback: root.find(root.tile("0x5615d03bd440"), "frameFallback").visible,
+          fixtureSafe: root.frames(deck).every(function(f) { return !f.address && !f.hasContent })})
         root.log("wide1920", {truncatedTabs: w.truncatedTabs, overflowY: home.inspect().overflowY})
         // Also verify 16 full-width CJK characters do not elide at 1920 px, and appLibrary fallback unwraps {entry}.
         controller.workspaceLabels = Object.assign({}, controller.workspaceLabels, {"11": "測測測測測測測測測測測測測測測測"})
@@ -268,7 +283,9 @@ ShellRoot {
       },
       function() {
         var w = deck.inspect()
-        root.log("compact1366", {mode: w.laneMode, stageOk: w.stage[1] >= 96, toggles: w.strip.toggles > 0, togglesFit: w.strip.togglesFit, truncatedTabs: w.truncatedTabs,
+        var scratch = deck.targets.find(function(t) { return t.dropInfo && t.dropInfo.type === "keycap" && t.dropInfo.special })
+        var inside = scratch && scratch.mapToItem(deck, 0, scratch.height).y < deck.height - 4
+        root.log("compact1366", {controlsInside: inside, mode: w.laneMode, stageOk: w.stage[1] >= 96, toggles: w.strip.toggles > 0, togglesFit: w.strip.togglesFit, truncatedTabs: w.truncatedTabs,
           overflowY: home.inspect().overflowY})
         Qt.quit()
       }
@@ -326,6 +343,9 @@ ShellRoot {
         root.area(root.tab(11), "tabArea").clicked(null)
         root.log("draftSurvivesSelection", {drafts: deck.inspect().drafts, tabs: root.tabsOf("HDMI-A-1"), hdmi: root.shownOn("HDMI-A-1"),
           requests: root.fingerprint() - root.rid0})
+      },
+      function() {
+        // Let the Row position the newly created tabs before measuring a drop point.
         // Drag a window of 11 onto the draft tab: moveWindow creates workspace 12 on HDMI-A-1.
         var source = root.tile("0x5615d0236580")
         var hover = root.dragAlong(source, "0x5615d0236580", [root.center(root.tab(12))])

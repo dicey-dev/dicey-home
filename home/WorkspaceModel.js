@@ -10,13 +10,13 @@ var MODES = ["dwindle", "floating", "scrolling"]
 var GLYPHS = {dwindle: "󱓻", scrolling: "󰝥", floating: "󰔶"}
 var MODE_NAMES = {dwindle: "Tiling", scrolling: "Scrolling", floating: "Floating"}
 
-// Lane geometry (px). A lane is header + stage + tab row; a compact lane in
+// Lane geometry (px). A lane is header + stage + filmstrip; a compact lane in
 // focus mode is one slim chip strip (name + tab chips), `compact` px tall, so
 // the selected lane's stage keeps at least `minStage` px even at 1366×768.
-var LANE = {header: 26, tabs: 44, gap: 10, minStage: 96, minLaneWidth: 360, compact: 30, compactGap: 6}
-// Tab geometry: never narrower than a slot + label + meta, previews from 128px.
+var LANE = {header: 26, tabs: 74, shortTabs: 56, gap: 10, minStage: 96, minLaneWidth: 360, compact: 30, compactGap: 6}
+// Tab geometry: one caption below each aspect-fit miniature.
 // A tab grows to its measured content (slot + up to 16 full-width chars) up to `fit` px.
-var TAB = {min: 92, max: 220, gap: 6, plus: 32, preview: 128, fit: 320, miniGap: 7}
+var TAB = {min: 92, max: 120, gap: 6, plus: 32, fit: 320}
 var LABEL_MAX = 16
 var LABELS_MAX = 40
 var EDGE_TOLERANCE = 2
@@ -239,11 +239,15 @@ function fit(boxWidth, boxHeight, width, height) {
 function laneBox(index, x, y, width, height, monitor, compact) {
   // QML insets the stage by 2px below the header; mirror it so tests measure
   // the stage the view really draws.
-  var stageHeight = compact ? 0 : Math.max(0, height - LANE.header - LANE.tabs - 2)
+  // Shrink the filmstrip on short multi-monitor desks to leave room for
+  // both the minimum stage and the inspector controls below it.
+  var available = height - LANE.header - 2
+  var tabHeight = Math.max(LANE.shortTabs, Math.min(LANE.tabs, available - LANE.minStage))
+  var stageHeight = compact ? 0 : Math.max(0, available - tabHeight)
   var stage = compact ? {x: 0, y: 0, width: 0, height: 0}
     : fit(width - 16, stageHeight, monitor ? monitor.width : 16, monitor ? monitor.height : 9)
   if (!compact) { stage.x += 8; stage.y += LANE.header + 2 }
-  var tabs = compact ? {y: 0, height: height, width: width} : {y: height - LANE.tabs, height: LANE.tabs, width: width}
+  var tabs = compact ? {y: 0, height: height, width: width} : {y: height - tabHeight, height: tabHeight, width: width}
   return {index: index, x: x, y: y, width: width, height: height, compact: compact, stage: stage, tabs: tabs}
 }
 
@@ -294,8 +298,8 @@ function laneLayout(monitors, width, height, selected) {
 // Desk height the console must keep for `count` monitors: one full lane with a
 // minimum stage, plus the compact strip when there are others.
 function deskMinimum(count) {
-  var full = LANE.header + LANE.minStage + LANE.tabs + 2
-  return count > 1 ? full + LANE.compact + LANE.compactGap : full
+  var stage = LANE.header + LANE.minStage + 2
+  return stage + (count > 1 ? LANE.shortTabs + LANE.compact + LANE.compactGap : LANE.tabs)
 }
 
 // Project a window onto a stage of `stage.width × stage.height` drawn for
@@ -320,6 +324,8 @@ function project(window, monitor, stage) {
   var visible = w * h > 0 ? Math.max(0, right - left) * Math.max(0, bottom - top) / (w * h) : 0
   return {x: offscreen ? 0 : left * sx, y: offscreen ? 0 : top * sy,
     width: offscreen ? 0 : (right - left) * sx, height: offscreen ? 0 : (bottom - top) * sy,
+    // The hit target is clipped, but a capture must keep the original scale.
+    frame: clipped ? {x: (x - left) * sx, y: (y - top) * sy, width: w * sx, height: h * sy} : null,
     clipped: clipped, offscreen: offscreen, side: side, visible: Math.round(visible * 1000) / 1000,
     clipLeft: !offscreen && x < -EDGE_TOLERANCE, clipRight: !offscreen && x + w > mw + EDGE_TOLERANCE,
     fullscreen: window.fullscreen >= 2, maximized: window.fullscreen === 1}
@@ -511,23 +517,18 @@ function switchable(snapshot, id, drafts) {
 // instead of truncating.
 function tabWidth(count, available, hasPlus) {
   var n = Math.max(0, Math.floor(num(count))), room = Math.max(0, num(available) - (hasPlus === false ? 0 : TAB.plus + TAB.gap))
-  if (!n) return {width: 0, preview: false, overflow: false, total: hasPlus === false ? 0 : TAB.plus}
+  if (!n) return {width: 0, overflow: false, total: hasPlus === false ? 0 : TAB.plus}
   var width = Math.floor((room - TAB.gap * (n - 1)) / n)
   var clamped = Math.max(TAB.min, Math.min(TAB.max, width))
   var total = clamped * n + TAB.gap * (n - 1) + (hasPlus === false ? 0 : TAB.gap + TAB.plus)
-  return {width: clamped, preview: clamped >= TAB.preview, overflow: width < TAB.min, total: total}
+  return {width: clamped, overflow: width < TAB.min, total: total}
 }
 
-// One tab's width and whether its miniature preview fits: the shared row width
-// (`shared`, from tabWidth) grown to the tab's measured content (slot + label +
-// margins, `content`) up to TAB.fit, so a valid 16-character label never
-// elides. The miniature (`mini` px wide) only shows when it fits beside the
-// content; it is always the first thing dropped.
-function tabSize(shared, content, mini) {
+// Grow the shared width for long captions. The thumbnail fits above the caption.
+function tabSize(shared, content) {
   var base = Math.max(TAB.min, num(shared)), need = Math.ceil(num(content))
-  var width = Math.max(base, Math.min(need, Math.max(base, TAB.fit)))
-  var preview = width >= TAB.preview && width - need >= num(mini) + TAB.miniGap
-  return {width: width, preview: preview, fits: need <= width}
+  var width = Math.max(base, Math.min(need, TAB.fit))
+  return {width: width, fits: need <= width}
 }
 
 // Lowest slot of a monitor with neither a real nor a draft workspace (0 = full).
